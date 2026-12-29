@@ -74,11 +74,11 @@ export default function DashboardView() {
               <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-zinc-400">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-sm bg-[#d96b3d]" />
-                  Offline Sales
+                  Purchase
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-sm bg-[#62b8f5]" />
-                  Online Sales
+                  Sales
                 </span>
               </div>
             </div>
@@ -238,7 +238,7 @@ export default function DashboardView() {
               <div className="flex items-center justify-between gap-4 text-slate-500 dark:text-zinc-400">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-xs bg-[#d96b3d]" />
-                  Offline Sales
+                  Purchase
                 </span>
                 <span className="font-bold text-slate-900 dark:text-white font-mono">
                   $9,569
@@ -247,7 +247,7 @@ export default function DashboardView() {
               <div className="flex items-center justify-between gap-4 text-slate-500 dark:text-zinc-400 mt-0.5">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-xs bg-[#62b8f5]" />
-                  Online Sales
+                  Sales
                 </span>
                 <span className="font-bold text-slate-900 dark:text-white font-mono">
                   $9,569

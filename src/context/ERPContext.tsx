@@ -654,125 +654,60 @@ const ERPContext = createContext<ERPContextType | undefined>(undefined);
 export function ERPProvider({ children }: { children: React.ReactNode }) {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
 
-  const [companies, setCompanies] = useState<Company[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('erp_companies');
-      if (saved) {
-        try { return JSON.parse(saved); } catch (e) { console.error(e); }
-      }
-    }
-    return initialCompanies;
-  });
-
+  const [isHydrated, setIsHydrated] = useState(false);
+  const [companies, setCompanies] = useState<Company[]>(initialCompanies);
   const [activeCompanyId, setActiveCompanyId] = useState<string>('comp-1');
-
-  const [branches, setBranches] = useState<Branch[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('erp_branches');
-      if (saved) {
-        try { return JSON.parse(saved); } catch (e) { console.error(e); }
-      }
-    }
-    return initialBranches;
-  });
-
+  const [branches, setBranches] = useState<Branch[]>(initialBranches);
   const [activeBranchId, setActiveBranchId] = useState<string>('branch-1');
+  const [parties, setParties] = useState<Party[]>(initialParties);
+  const [items, setItems] = useState<Item[]>(initialItems);
+  const [accounts, setAccounts] = useState<BankCashAccount[]>(initialAccounts);
+  const [sales, setSales] = useState<SaleInvoice[]>(initialSales);
+  const [salesReturns, setSalesReturns] = useState<SaleReturn[]>(initialSalesReturns);
+  const [purchases, setPurchases] = useState<PurchaseBill[]>(initialPurchases);
+  const [purchaseReturns, setPurchaseReturns] = useState<PurchaseReturn[]>(initialPurchaseReturns);
+  const [vouchers, setVouchers] = useState<Voucher[]>(initialVouchers);
 
-  const [parties, setParties] = useState<Party[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('erp_parties');
+  // Hydrate from localStorage after mount to avoid SSR hydration mismatches
+  useEffect(() => {
+    const readStorage = <T,>(key: string, setter: (val: T) => void) => {
+      const saved = localStorage.getItem(key);
       if (saved) {
-        try { return JSON.parse(saved); } catch (e) { console.error(e); }
+        try {
+          setter(JSON.parse(saved));
+        } catch (e) {
+          console.error(e);
+        }
       }
-    }
-    return initialParties;
-  });
+    };
 
-  const [items, setItems] = useState<Item[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('erp_items');
-      if (saved) {
-        try { return JSON.parse(saved); } catch (e) { console.error(e); }
-      }
-    }
-    return initialItems;
-  });
-
-  const [accounts, setAccounts] = useState<BankCashAccount[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('erp_accounts');
-      if (saved) {
-        try { return JSON.parse(saved); } catch (e) { console.error(e); }
-      }
-    }
-    return initialAccounts;
-  });
-
-  const [sales, setSales] = useState<SaleInvoice[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('erp_sales');
-      if (saved) {
-        try { return JSON.parse(saved); } catch (e) { console.error(e); }
-      }
-    }
-    return initialSales;
-  });
-
-  const [salesReturns, setSalesReturns] = useState<SaleReturn[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('erp_sales_returns');
-      if (saved) {
-        try { return JSON.parse(saved); } catch (e) { console.error(e); }
-      }
-    }
-    return initialSalesReturns;
-  });
-
-  const [purchases, setPurchases] = useState<PurchaseBill[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('erp_purchases');
-      if (saved) {
-        try { return JSON.parse(saved); } catch (e) { console.error(e); }
-      }
-    }
-    return initialPurchases;
-  });
-
-  const [purchaseReturns, setPurchaseReturns] = useState<PurchaseReturn[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('erp_purchase_returns');
-      if (saved) {
-        try { return JSON.parse(saved); } catch (e) { console.error(e); }
-      }
-    }
-    return initialPurchaseReturns;
-  });
-
-  const [vouchers, setVouchers] = useState<Voucher[]>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('erp_vouchers');
-      if (saved) {
-        try { return JSON.parse(saved); } catch (e) { console.error(e); }
-      }
-    }
-    return initialVouchers;
-  });
+    readStorage('erp_companies', setCompanies);
+    readStorage('erp_branches', setBranches);
+    readStorage('erp_parties', setParties);
+    readStorage('erp_items', setItems);
+    readStorage('erp_accounts', setAccounts);
+    readStorage('erp_sales', setSales);
+    readStorage('erp_sales_returns', setSalesReturns);
+    readStorage('erp_purchases', setPurchases);
+    readStorage('erp_purchase_returns', setPurchaseReturns);
+    readStorage('erp_vouchers', setVouchers);
+    setIsHydrated(true);
+  }, []);
 
   // Sync to localStorage
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('erp_companies', JSON.stringify(companies));
-      localStorage.setItem('erp_branches', JSON.stringify(branches));
-      localStorage.setItem('erp_parties', JSON.stringify(parties));
-      localStorage.setItem('erp_items', JSON.stringify(items));
-      localStorage.setItem('erp_accounts', JSON.stringify(accounts));
-      localStorage.setItem('erp_sales', JSON.stringify(sales));
-      localStorage.setItem('erp_sales_returns', JSON.stringify(salesReturns));
-      localStorage.setItem('erp_purchases', JSON.stringify(purchases));
-      localStorage.setItem('erp_purchase_returns', JSON.stringify(purchaseReturns));
-      localStorage.setItem('erp_vouchers', JSON.stringify(vouchers));
-    }
-  }, [companies, branches, parties, items, accounts, sales, salesReturns, purchases, purchaseReturns, vouchers]);
+    if (!isHydrated) return;
+    localStorage.setItem('erp_companies', JSON.stringify(companies));
+    localStorage.setItem('erp_branches', JSON.stringify(branches));
+    localStorage.setItem('erp_parties', JSON.stringify(parties));
+    localStorage.setItem('erp_items', JSON.stringify(items));
+    localStorage.setItem('erp_accounts', JSON.stringify(accounts));
+    localStorage.setItem('erp_sales', JSON.stringify(sales));
+    localStorage.setItem('erp_sales_returns', JSON.stringify(salesReturns));
+    localStorage.setItem('erp_purchases', JSON.stringify(purchases));
+    localStorage.setItem('erp_purchase_returns', JSON.stringify(purchaseReturns));
+    localStorage.setItem('erp_vouchers', JSON.stringify(vouchers));
+  }, [isHydrated, companies, branches, parties, items, accounts, sales, salesReturns, purchases, purchaseReturns, vouchers]);
 
   const activeCompany = companies.find((c) => c.id === activeCompanyId) || companies[0] || initialCompanies[0];
   const activeBranch = branches.find((b) => b.id === activeBranchId) || branches[0] || initialBranches[0];

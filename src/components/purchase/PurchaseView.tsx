@@ -8,10 +8,10 @@ import CreatePurchaseInvoiceView from './CreatePurchaseInvoiceView';
 import InvoiceSidePreview from './InvoiceSidePreview';
 import InvoicePrintModal from '../sales/InvoicePrintModal';
 import { SaleInvoice } from '@/types/erp';
-import { Plus, Search, MoreVertical, X, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Search, MoreVertical, X, Pencil, Trash2, Printer, MessageCircle } from 'lucide-react';
 
 export default function PurchaseView() {
-  const { purchases, activeCompany, updatePurchase, deletePurchase } = useERP();
+  const { purchases, parties, activeCompany, updatePurchase, deletePurchase } = useERP();
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -20,6 +20,63 @@ export default function PurchaseView() {
   const [printBill, setPrintBill] = useState<SaleInvoice | null>(null);
   const [editingBill, setEditingBill] = useState<PurchaseBill | null>(null);
   const [deletingBill, setDeletingBill] = useState<PurchaseBill | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
+
+  React.useEffect(() => {
+    const closeMenu = () => {
+      setOpenMenuId(null);
+      setMenuPos(null);
+    };
+    if (openMenuId) {
+      document.addEventListener('click', closeMenu);
+      window.addEventListener('scroll', closeMenu, true);
+      window.addEventListener('resize', closeMenu);
+    }
+    return () => {
+      document.removeEventListener('click', closeMenu);
+      window.removeEventListener('scroll', closeMenu, true);
+      window.removeEventListener('resize', closeMenu);
+    };
+  }, [openMenuId]);
+
+  const handleSendWhatsApp = (pur: PurchaseBill) => {
+    const party = parties.find(
+      (p) =>
+        p.id === pur.vendor_id ||
+        p.name.toLowerCase() === pur.vendor_name.toLowerCase()
+    );
+    const rawPhone = (party?.phone || '').replace(/\D/g, '');
+    let phone = rawPhone;
+    if (phone.length === 10) phone = `91${phone}`;
+    if (!phone) {
+      const entered = window.prompt(
+        `Enter WhatsApp number for ${pur.vendor_name} (with country code or 10 digits):`
+      );
+      if (!entered) return;
+      phone = entered.replace(/\D/g, '');
+      if (phone.length === 10) phone = `91${phone}`;
+    }
+
+    const message = [
+      `*${activeCompany.name}*`,
+      `Purchase Bill: *${pur.bill_number}*`,
+      `Date: ${pur.date}`,
+      `Vendor: ${pur.vendor_name}`,
+      `Total Amount: ₹${pur.grand_total.toLocaleString('en-IN')}`,
+      `Paid: ₹${pur.paid_amount.toLocaleString('en-IN')}`,
+      `Balance Due: ₹${pur.balance_due.toLocaleString('en-IN')}`,
+      `Status: ${pur.payment_status}`,
+      ``,
+      `Thank you!`,
+    ].join('\n');
+
+    window.open(
+      `https://wa.me/${phone}?text=${encodeURIComponent(message)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+  };
 
   const toPrintableInvoice = (pur: PurchaseBill): SaleInvoice => ({
     id: pur.id,
@@ -295,10 +352,20 @@ export default function PurchaseView() {
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setSelectedBill(isSelected ? null : pur);
+                                if (openMenuId === pur.id) {
+                                  setOpenMenuId(null);
+                                  setMenuPos(null);
+                                } else {
+                                  const rect = e.currentTarget.getBoundingClientRect();
+                                  setMenuPos({
+                                    top: rect.bottom + 6,
+                                    right: window.innerWidth - rect.right,
+                                  });
+                                  setOpenMenuId(pur.id);
+                                }
                               }}
                               className="p-1.5 rounded-lg text-slate-400 dark:text-zinc-500 hover:text-[#06204c] dark:hover:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700/50 transition-colors cursor-pointer"
-                              title="Toggle Side Preview"
+                              title="More Actions"
                             >
                               <MoreVertical className="w-3.5 h-3.5" />
                             </button>
@@ -329,6 +396,42 @@ export default function PurchaseView() {
       </div>
 
       <NewPurchaseModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+
+      {/* Floating Actions Dropdown Menu */}
+      {openMenuId && menuPos && (() => {
+        const activePur = filteredPurchases.find((p) => p.id === openMenuId);
+        if (!activePur) return null;
+        return (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ top: menuPos.top, right: menuPos.right }}
+            className="fixed w-44 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-zinc-700 shadow-2xl py-1.5 z-[999] text-left"
+          >
+            <button
+              onClick={() => {
+                setOpenMenuId(null);
+                setMenuPos(null);
+                setPrintBill(toPrintableInvoice(activePur));
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <span>Print</span>
+            </button>
+            <button
+              onClick={() => {
+                setOpenMenuId(null);
+                setMenuPos(null);
+                handleSendWhatsApp(activePur);
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 cursor-pointer"
+            >
+              <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Send WhatsApp</span>
+            </button>
+          </div>
+        );
+      })()}
 
       <InvoicePrintModal
         invoice={printBill}
