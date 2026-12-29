@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import { useERP } from '@/context/ERPContext';
 import { TransactionItem, PurchaseBill } from '@/types/erp';
-import { Plus, Trash2, X, ShoppingBag } from 'lucide-react';
+import { Plus, Trash2, X, ShoppingBag, Hash } from 'lucide-react';
+import SerialNumberModal from '../inventory/SerialNumberModal';
 
 interface NewPurchaseModalProps {
   isOpen: boolean;
@@ -27,14 +28,17 @@ export default function NewPurchaseModal({ isOpen, onClose }: NewPurchaseModalPr
   const [paidAmount, setPaidAmount] = useState<number>(0);
 
   const [lineItems, setLineItems] = useState<
-    { item_id: string; quantity: number; unit_price: number }[]
+    { item_id: string; quantity: number; unit_price: number; serial_numbers?: string[] }[]
   >([
     {
       item_id: items[0]?.id || '',
       quantity: 5,
       unit_price: items[0]?.purchase_price || 0,
+      serial_numbers: [],
     },
   ]);
+
+  const [serialModalRowIdx, setSerialModalRowIdx] = useState<number | null>(null);
 
   if (!isOpen) return null;
 
@@ -79,6 +83,7 @@ export default function NewPurchaseModal({ isOpen, onClose }: NewPurchaseModalPr
       sgst_amount: sgst,
       igst_amount: igst,
       total_amount: taxable + cgst + sgst + igst,
+      serial_numbers: matchedItem?.item_type === 'SERIAL' ? (li.serial_numbers || []) : undefined,
     };
   });
 
@@ -285,17 +290,35 @@ export default function NewPurchaseModal({ isOpen, onClose }: NewPurchaseModalPr
                                 ...updated[idx],
                                 item_id: e.target.value,
                                 unit_price: itm?.purchase_price || 0,
+                                serial_numbers: [],
                               };
                               setLineItems(updated);
+                              if (itm?.item_type === 'SERIAL') {
+                                setSerialModalRowIdx(idx);
+                              }
                             }}
                             className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded px-2 py-1.5 text-xs text-[#06204c] dark:text-white focus:outline-none"
                           >
                             {items.map((i) => (
                               <option key={i.id} value={i.id}>
-                                {i.name} (Cur. Stock: {i.current_stock})
+                                {i.name} {i.item_type === 'SERIAL' ? '[SERIAL]' : ''} (Cur. Stock: {i.current_stock})
                               </option>
                             ))}
                           </select>
+                          {matched?.item_type === 'SERIAL' && (
+                            <button
+                              type="button"
+                              onClick={() => setSerialModalRowIdx(idx)}
+                              className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-[10px] font-mono font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 cursor-pointer"
+                            >
+                              <Hash className="w-3 h-3" />
+                              <span>
+                                {(row.serial_numbers || []).length > 0
+                                  ? `${row.serial_numbers!.length} S/N Added — Edit`
+                                  : '+ Insert Serial Numbers'}
+                              </span>
+                            </button>
+                          )}
                         </td>
 
                         <td className="py-2 px-3 text-slate-500 dark:text-zinc-400 font-mono text-[11px]">
@@ -468,6 +491,33 @@ export default function NewPurchaseModal({ isOpen, onClose }: NewPurchaseModalPr
           </div>
         </form>
       </div>
+
+      {serialModalRowIdx !== null && (() => {
+        const row = lineItems[serialModalRowIdx];
+        const matched = items.find((i) => i.id === row?.item_id);
+        if (!row || !matched) return null;
+        return (
+          <SerialNumberModal
+            isOpen={true}
+            mode="entry"
+            itemName={matched.name}
+            itemSku={matched.sku}
+            expectedQty={row.quantity}
+            existingStockSerials={matched.serial_numbers || []}
+            initialSerials={row.serial_numbers || []}
+            onClose={() => setSerialModalRowIdx(null)}
+            onSave={(serials) => {
+              const updated = [...lineItems];
+              updated[serialModalRowIdx] = {
+                ...updated[serialModalRowIdx],
+                serial_numbers: serials,
+                quantity: serials.length > 0 ? serials.length : updated[serialModalRowIdx].quantity,
+              };
+              setLineItems(updated);
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }

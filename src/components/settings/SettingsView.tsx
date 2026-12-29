@@ -69,17 +69,17 @@ export default function SettingsView() {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      <div className="pb-2 border-b border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="pb-2 border-b border-slate-200 dark:border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-lg font-semibold text-zinc-100 tracking-tight">
+            <h1 className="text-lg font-semibold text-slate-900 dark:text-zinc-100 tracking-tight">
               Organization Master, Branches & Database Engine
             </h1>
-            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/20">
               Multi-Tenant
             </span>
           </div>
-          <p className="text-xs text-zinc-400 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
             Manage corporate entities, warehouse branches, and Supabase PostgreSQL credentials.
           </p>
         </div>
@@ -99,41 +99,41 @@ export default function SettingsView() {
       />
 
       {/* Supabase Connection Status Card */}
-      <div className="rounded-xl bg-[#0d121f] border border-zinc-800/90 p-5 space-y-4">
+      <div className="rounded-xl bg-white dark:bg-[#0d121f] border border-slate-200 dark:border-zinc-800/90 p-5 space-y-4 shadow-xs">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
+            <div className="h-9 w-9 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <Database className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-zinc-100 flex items-center gap-2">
                 <span>Relational Core: Supabase (PostgreSQL 16)</span>
                 <span
                   className={`text-[10px] font-mono px-2 py-0.2 rounded font-semibold ${
                     isSupabaseConfigured
-                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                      : 'bg-zinc-800 text-zinc-300 border border-zinc-700/60'
+                      ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30'
+                      : 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border border-slate-200 dark:border-zinc-700/60'
                   }`}
                 >
                   {isSupabaseConfigured ? 'Connected to Cloud DB' : 'Offline / Local Persistence Active'}
                 </span>
               </h3>
-              <p className="text-xs text-zinc-400 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
                 Strict ACID integrity, foreign key cascades, and GST tax ledger triggers.
               </p>
             </div>
           </div>
         </div>
 
-        <div className="p-4 bg-zinc-900/60 rounded-lg border border-zinc-800 text-xs text-zinc-300 space-y-2 font-mono">
-          <p className="font-semibold text-zinc-200">Supabase Connection Guide:</p>
-          <ol className="list-decimal list-inside space-y-1 text-zinc-400 text-[11px]">
+        <div className="p-4 bg-slate-50 dark:bg-zinc-900/60 rounded-lg border border-slate-200 dark:border-zinc-800 text-xs text-slate-700 dark:text-zinc-300 space-y-2 font-mono">
+          <p className="font-semibold text-slate-900 dark:text-zinc-200">Supabase Connection Guide:</p>
+          <ol className="list-decimal list-inside space-y-1 text-slate-500 dark:text-zinc-400 text-[11px]">
             <li>Open your project at supabase.com and navigate to SQL Editor.</li>
-            <li>Run the script at: <code className="text-indigo-400">supabase/schema.sql</code></li>
-            <li>Add project credentials to your <code className="text-indigo-400">.env.local</code>:</li>
+            <li>Run the script at: <code className="text-indigo-600 dark:text-indigo-400">supabase/schema.sql</code></li>
+            <li>Add project credentials to your <code className="text-indigo-600 dark:text-indigo-400">.env.local</code>:</li>
           </ol>
 
-          <div className="p-3 bg-black/40 rounded border border-zinc-800/80 text-[11px] text-zinc-300 space-y-1">
+          <div className="p-3 bg-slate-100 dark:bg-black/40 rounded border border-slate-200 dark:border-zinc-800/80 text-[11px] text-slate-700 dark:text-zinc-300 space-y-1">
             <div>NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co</div>
             <div>NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key-here</div>
           </div>
@@ -143,9 +143,9 @@ export default function SettingsView() {
       {/* Companies & Branches */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Companies List */}
-        <div className="rounded-xl bg-[#0d121f] border border-zinc-800/90 p-4 space-y-3">
-          <div className="flex items-center justify-between pb-2 border-b border-zinc-800/80">
-            <h3 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider font-mono">
+        <div className="rounded-xl bg-white dark:bg-[#0d121f] border border-slate-200 dark:border-zinc-800/90 p-4 space-y-3 shadow-xs">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-zinc-800/80">
+            <h3 className="text-xs font-semibold text-slate-700 dark:text-zinc-200 uppercase tracking-wider font-mono">
               Corporate Legal Entities ({companies.length})
             </h3>
           </div>
@@ -156,15 +156,15 @@ export default function SettingsView() {
                 key={comp.id}
                 className={`p-3 rounded-lg border text-xs transition-all ${
                   comp.id === activeCompany.id
-                    ? 'bg-indigo-950/20 border-indigo-500/40'
-                    : 'bg-zinc-900/40 border-zinc-800'
+                    ? 'bg-indigo-50 dark:bg-indigo-950/20 border-indigo-200 dark:border-indigo-500/40'
+                    : 'bg-slate-50 dark:bg-zinc-900/40 border-slate-200 dark:border-zinc-800'
                 }`}
               >
                 <div className="flex justify-between items-start">
                   <div>
-                    <h4 className="font-semibold text-zinc-100">{comp.name}</h4>
-                    <p className="text-[10px] text-zinc-400">{comp.legal_name}</p>
-                    <p className="text-[10px] font-mono text-indigo-400 mt-1">
+                    <h4 className="font-semibold text-slate-900 dark:text-zinc-100">{comp.name}</h4>
+                    <p className="text-[10px] text-slate-500 dark:text-zinc-400">{comp.legal_name}</p>
+                    <p className="text-[10px] font-mono text-indigo-600 dark:text-indigo-400 mt-1">
                       GSTIN: {comp.gstin} • State: {comp.state} ({comp.state_code})
                     </p>
                   </div>
@@ -178,8 +178,8 @@ export default function SettingsView() {
             ))}
           </div>
 
-          <form onSubmit={handleAddCompany} className="pt-3 border-t border-zinc-800/80 space-y-2 text-xs">
-            <span className="text-[11px] font-mono font-semibold text-zinc-400 uppercase">
+          <form onSubmit={handleAddCompany} className="pt-3 border-t border-slate-200 dark:border-zinc-800/80 space-y-2 text-xs">
+            <span className="text-[11px] font-mono font-semibold text-slate-500 dark:text-zinc-400 uppercase">
               Register New Company
             </span>
             <input
@@ -187,7 +187,7 @@ export default function SettingsView() {
               placeholder="Company Name"
               value={newCompName}
               onChange={(e) => setNewCompName(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg p-2 text-white"
+              className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700/80 rounded-lg p-2 text-slate-900 dark:text-white"
               required
             />
             <div className="grid grid-cols-2 gap-2">
@@ -196,7 +196,7 @@ export default function SettingsView() {
                 placeholder="GSTIN (15 Digits)"
                 value={newGstin}
                 onChange={(e) => setNewGstin(e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg p-2 text-white font-mono"
+                className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700/80 rounded-lg p-2 text-slate-900 dark:text-white font-mono"
                 required
               />
               <select
@@ -207,7 +207,7 @@ export default function SettingsView() {
                     e.target.value === 'Delhi' ? '07' : e.target.value === 'Haryana' ? '06' : '27'
                   );
                 }}
-                className="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg p-2 text-white"
+                className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700/80 rounded-lg p-2 text-slate-900 dark:text-white"
               >
                 <option value="Delhi">Delhi (07)</option>
                 <option value="Haryana">Haryana (06)</option>
@@ -224,9 +224,9 @@ export default function SettingsView() {
         </div>
 
         {/* Branches */}
-        <div className="rounded-xl bg-[#0d121f] border border-zinc-800/90 p-4 space-y-3">
-          <div className="flex items-center justify-between pb-2 border-b border-zinc-800/80">
-            <h3 className="text-xs font-semibold text-zinc-200 uppercase tracking-wider font-mono">
+        <div className="rounded-xl bg-white dark:bg-[#0d121f] border border-slate-200 dark:border-zinc-800/90 p-4 space-y-3 shadow-xs">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-zinc-800/80">
+            <h3 className="text-xs font-semibold text-slate-700 dark:text-zinc-200 uppercase tracking-wider font-mono">
               Branch Locations for {activeCompany.name}
             </h3>
           </div>
@@ -239,15 +239,15 @@ export default function SettingsView() {
                   key={branch.id}
                   className={`p-3 rounded-lg border text-xs transition-all ${
                     branch.id === activeBranch.id
-                      ? 'bg-emerald-950/20 border-emerald-500/40'
-                      : 'bg-zinc-900/40 border-zinc-800'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-500/40'
+                      : 'bg-slate-50 dark:bg-zinc-900/40 border-slate-200 dark:border-zinc-800'
                   }`}
                 >
                   <div className="flex justify-between items-start">
                     <div>
-                      <h4 className="font-semibold text-zinc-100">{branch.name}</h4>
-                      <p className="text-[10px] text-zinc-400 font-mono">Code: {branch.code}</p>
-                      <p className="text-[10px] text-emerald-400 mt-1 font-mono">
+                      <h4 className="font-semibold text-slate-900 dark:text-zinc-100">{branch.name}</h4>
+                      <p className="text-[10px] text-slate-500 dark:text-zinc-400 font-mono">Code: {branch.code}</p>
+                      <p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1 font-mono">
                         {branch.state} ({branch.state_code}) • {branch.is_main ? 'Main HQ' : 'Branch Hub'}
                       </p>
                     </div>
@@ -261,8 +261,8 @@ export default function SettingsView() {
               ))}
           </div>
 
-          <form onSubmit={handleAddBranch} className="pt-3 border-t border-zinc-800/80 space-y-2 text-xs">
-            <span className="text-[11px] font-mono font-semibold text-zinc-400 uppercase">
+          <form onSubmit={handleAddBranch} className="pt-3 border-t border-slate-200 dark:border-zinc-800/80 space-y-2 text-xs">
+            <span className="text-[11px] font-mono font-semibold text-slate-500 dark:text-zinc-400 uppercase">
               Add Branch
             </span>
             <input
@@ -270,7 +270,7 @@ export default function SettingsView() {
               placeholder="Branch Name (e.g. Bangalore Hub)"
               value={newBranchName}
               onChange={(e) => setNewBranchName(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg p-2 text-white"
+              className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700/80 rounded-lg p-2 text-slate-900 dark:text-white"
               required
             />
             <div className="grid grid-cols-2 gap-2">
@@ -279,13 +279,13 @@ export default function SettingsView() {
                 placeholder="Code (e.g. BLR-01)"
                 value={newBranchCode}
                 onChange={(e) => setNewBranchCode(e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg p-2 text-white font-mono"
+                className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700/80 rounded-lg p-2 text-slate-900 dark:text-white font-mono"
                 required
               />
               <select
                 value={newBranchState}
                 onChange={(e) => setNewBranchState(e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-700/80 rounded-lg p-2 text-white"
+                className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700/80 rounded-lg p-2 text-slate-900 dark:text-white"
               >
                 <option value="Delhi">Delhi</option>
                 <option value="Haryana">Haryana</option>

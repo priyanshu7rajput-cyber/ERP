@@ -36,6 +36,24 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const [showAnimations, setShowAnimations] = useState<boolean>(true);
   const [tableView, setTableView] = useState<'standard' | 'compact'>('compact');
 
+  useEffect(() => {
+    const saved = localStorage.getItem('erp_theme');
+    if (saved === 'dark' || saved === 'light' || saved === 'system') {
+      setThemeMode(saved);
+    } else if (document.documentElement.classList.contains('dark')) {
+      setThemeMode('dark');
+    }
+  }, [isOpen]);
+
+  const applyTheme = (mode: 'light' | 'dark' | 'system') => {
+    setThemeMode(mode);
+    localStorage.setItem('erp_theme', mode);
+    const shouldBeDark =
+      mode === 'dark' ||
+      (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', shouldBeDark);
+  };
+
   const presetAccents = [
     { name: 'Navy', hex: '#1e293b' },
     { name: 'Red', hex: '#ef4444' },
@@ -267,7 +285,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-3.5">
                   {/* Card 1: Light Mode */}
                   <div
-                    onClick={() => setThemeMode('light')}
+                    onClick={() => applyTheme('light')}
                     className={`rounded-2xl border p-2.5 transition-all cursor-pointer ${
                       themeMode === 'light'
                         ? 'border-[#7c69ee] bg-[#f7f5ff] ring-2 ring-[#7c69ee]/20'
@@ -306,7 +324,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
                   {/* Card 2: Dark Mode */}
                   <div
-                    onClick={() => setThemeMode('dark')}
+                    onClick={() => applyTheme('dark')}
                     className={`rounded-2xl border p-2.5 transition-all cursor-pointer ${
                       themeMode === 'dark'
                         ? 'border-[#7c69ee] bg-[#f7f5ff] ring-2 ring-[#7c69ee]/20'
@@ -345,7 +363,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
                   {/* Card 3: System Preferences */}
                   <div
-                    onClick={() => setThemeMode('system')}
+                    onClick={() => applyTheme('system')}
                     className={`rounded-2xl border p-2.5 transition-all cursor-pointer ${
                       themeMode === 'system'
                         ? 'border-[#7c69ee] bg-[#f7f5ff] ring-2 ring-[#7c69ee]/20'

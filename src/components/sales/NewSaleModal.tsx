@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import { useERP } from '@/context/ERPContext';
 import { TransactionItem, SaleInvoice } from '@/types/erp';
-import { Plus, Trash2, X, Calculator, IndianRupee, Store, Building2, Check } from 'lucide-react';
+import { Plus, Trash2, X, Calculator, IndianRupee, Store, Building2, Check, Hash } from 'lucide-react';
+import SerialNumberModal from '../inventory/SerialNumberModal';
 
 interface NewSaleModalProps {
   isOpen: boolean;
@@ -34,6 +35,7 @@ export default function NewSaleModal({ isOpen, onClose, onSuccess }: NewSaleModa
       quantity: number;
       unit_price: number;
       discount_percent: number;
+      serial_numbers?: string[];
     }[]
   >([
     {
@@ -41,8 +43,11 @@ export default function NewSaleModal({ isOpen, onClose, onSuccess }: NewSaleModa
       quantity: 1,
       unit_price: items[0]?.selling_price || 0,
       discount_percent: 0,
+      serial_numbers: [],
     },
   ]);
+
+  const [serialModalRowIdx, setSerialModalRowIdx] = useState<number | null>(null);
 
   if (!isOpen) return null;
 
@@ -93,6 +98,7 @@ export default function NewSaleModal({ isOpen, onClose, onSuccess }: NewSaleModa
       sgst_amount: sgst,
       igst_amount: igst,
       total_amount: totalAmount,
+      serial_numbers: matchedItem?.item_type === 'SERIAL' ? (li.serial_numbers || []) : undefined,
     };
   });
 
@@ -132,8 +138,12 @@ export default function NewSaleModal({ isOpen, onClose, onSuccess }: NewSaleModa
       ...updated[index],
       item_id: itemId,
       unit_price: product ? product.selling_price : 0,
+      serial_numbers: [],
     };
     setLineItems(updated);
+    if (product?.item_type === 'SERIAL') {
+      setSerialModalRowIdx(index);
+    }
   };
 
   const handleRowChange = (index: number, field: string, val: number) => {
@@ -327,10 +337,24 @@ export default function NewSaleModal({ isOpen, onClose, onSuccess }: NewSaleModa
                           >
                             {items.map((i) => (
                               <option key={i.id} value={i.id}>
-                                {i.name} (Stock: {i.current_stock} {i.unit})
+                                {i.name} {i.item_type === 'SERIAL' ? '[SERIAL]' : ''} (Stock: {i.current_stock} {i.unit})
                               </option>
                             ))}
                           </select>
+                          {matched?.item_type === 'SERIAL' && (
+                            <button
+                              type="button"
+                              onClick={() => setSerialModalRowIdx(idx)}
+                              className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-[10px] font-mono font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 cursor-pointer"
+                            >
+                              <Hash className="w-3 h-3" />
+                              <span>
+                                {(row.serial_numbers || []).length > 0
+                                  ? `${row.serial_numbers!.length} S/N Selected — Change`
+                                  : 'Select Serial Numbers'}
+                              </span>
+                            </button>
+                          )}
                         </td>
 
                         <td className="py-2 px-3 text-slate-500 dark:text-zinc-400 font-mono text-[11px]">
@@ -519,6 +543,32 @@ export default function NewSaleModal({ isOpen, onClose, onSuccess }: NewSaleModa
           </div>
         </form>
       </div>
+
+      {serialModalRowIdx !== null && (() => {
+        const row = lineItems[serialModalRowIdx];
+        const matched = items.find((i) => i.id === row?.item_id);
+        if (!row || !matched) return null;
+        return (
+          <SerialNumberModal
+            isOpen={true}
+            mode="select"
+            itemName={matched.name}
+            itemSku={matched.sku}
+            existingStockSerials={matched.serial_numbers || []}
+            initialSerials={row.serial_numbers || []}
+            onClose={() => setSerialModalRowIdx(null)}
+            onSave={(serials) => {
+              const updated = [...lineItems];
+              updated[serialModalRowIdx] = {
+                ...updated[serialModalRowIdx],
+                serial_numbers: serials,
+                quantity: serials.length > 0 ? serials.length : updated[serialModalRowIdx].quantity,
+              };
+              setLineItems(updated);
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }

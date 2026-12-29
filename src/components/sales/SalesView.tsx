@@ -19,10 +19,11 @@ import {
   Pencil,
   Trash2,
   X,
+  MessageCircle,
 } from 'lucide-react';
 
 export default function SalesView() {
-  const { sales, activeCompany, updateSale, deleteSale } = useERP();
+  const { sales, parties, activeCompany, updateSale, deleteSale } = useERP();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -30,6 +31,63 @@ export default function SalesView() {
   const [selectedInvoice, setSelectedInvoice] = useState<SaleInvoice | null>(null);
   const [editingSale, setEditingSale] = useState<SaleInvoice | null>(null);
   const [deletingSale, setDeletingSale] = useState<SaleInvoice | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
+
+  React.useEffect(() => {
+    const closeMenu = () => {
+      setOpenMenuId(null);
+      setMenuPos(null);
+    };
+    if (openMenuId) {
+      document.addEventListener('click', closeMenu);
+      window.addEventListener('scroll', closeMenu, true);
+      window.addEventListener('resize', closeMenu);
+    }
+    return () => {
+      document.removeEventListener('click', closeMenu);
+      window.removeEventListener('scroll', closeMenu, true);
+      window.removeEventListener('resize', closeMenu);
+    };
+  }, [openMenuId]);
+
+  const handleSendWhatsApp = (sale: SaleInvoice) => {
+    const party = parties.find(
+      (p) =>
+        p.id === sale.customer_id ||
+        p.name.toLowerCase() === sale.customer_name.toLowerCase()
+    );
+    const rawPhone = (party?.phone || '').replace(/\D/g, '');
+    let phone = rawPhone;
+    if (phone.length === 10) phone = `91${phone}`;
+    if (!phone) {
+      const entered = window.prompt(
+        `Enter WhatsApp number for ${sale.customer_name} (with country code or 10 digits):`
+      );
+      if (!entered) return;
+      phone = entered.replace(/\D/g, '');
+      if (phone.length === 10) phone = `91${phone}`;
+    }
+
+    const message = [
+      `*${activeCompany.name}*`,
+      `Tax Invoice: *${sale.invoice_number}*`,
+      `Date: ${sale.date}`,
+      `Customer: ${sale.customer_name}`,
+      `Total Amount: ₹${sale.grand_total.toLocaleString('en-IN')}`,
+      `Paid: ₹${sale.paid_amount.toLocaleString('en-IN')}`,
+      `Balance Due: ₹${sale.balance_due.toLocaleString('en-IN')}`,
+      `Status: ${sale.payment_status}`,
+      ``,
+      `Thank you for your business!`,
+    ].join('\n');
+
+    window.open(
+      `https://wa.me/${phone}?text=${encodeURIComponent(message)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+  };
 
   const filteredSales = sales
     .filter((s) => s.company_id === activeCompany.id)
@@ -292,9 +350,19 @@ export default function SalesView() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              setSelectedInvoice(sale);
+                              if (openMenuId === sale.id) {
+                                setOpenMenuId(null);
+                                setMenuPos(null);
+                              } else {
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                setMenuPos({
+                                  top: rect.bottom + 6,
+                                  right: window.innerWidth - rect.right,
+                                });
+                                setOpenMenuId(sale.id);
+                              }
                             }}
-                            title="Print Official GST Tax Invoice"
+                            title="More Actions"
                             className="p-1.5 rounded-lg text-slate-400 dark:text-zinc-500 hover:text-[#06204c] dark:hover:text-zinc-200 hover:bg-slate-200 dark:hover:bg-zinc-700/50 cursor-pointer"
                           >
                             <MoreVertical className="w-3.5 h-3.5" />
@@ -315,6 +383,42 @@ export default function SalesView() {
         onClose={() => setIsNewModalOpen(false)}
         onSuccess={(inv) => setSelectedInvoice(inv)}
       />
+
+      {/* Floating Actions Dropdown Menu (Fixed position so table never scrolls/clips) */}
+      {openMenuId && menuPos && (() => {
+        const activeSale = filteredSales.find((s) => s.id === openMenuId);
+        if (!activeSale) return null;
+        return (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ top: menuPos.top, right: menuPos.right }}
+            className="fixed w-44 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-zinc-700 shadow-2xl py-1.5 z-[999] text-left"
+          >
+            <button
+              onClick={() => {
+                setOpenMenuId(null);
+                setMenuPos(null);
+                setSelectedInvoice(activeSale);
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800 cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <span>Print</span>
+            </button>
+            <button
+              onClick={() => {
+                setOpenMenuId(null);
+                setMenuPos(null);
+                handleSendWhatsApp(activeSale);
+              }}
+              className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 cursor-pointer"
+            >
+              <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Send WhatsApp</span>
+            </button>
+          </div>
+        );
+      })()}
 
       <InvoicePrintModal
         invoice={selectedInvoice}

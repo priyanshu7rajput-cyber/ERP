@@ -51,6 +51,10 @@ export interface Item {
   barcode?: string;
   hsn_code: string;
   category: string;
+  brand?: string;
+  series?: string;
+  item_type?: 'NORMAL' | 'SERIAL';
+  serial_numbers?: string[];
   unit: string; // PCS, BOX, KG, LTR, MTR
   purchase_price: number;
   selling_price: number;
@@ -76,6 +80,7 @@ export interface TransactionItem {
   sgst_amount: number;
   igst_amount: number;
   total_amount: number;
+  serial_numbers?: string[];
 }
 
 export type PaymentStatus = 'PAID' | 'PARTIAL' | 'UNPAID';

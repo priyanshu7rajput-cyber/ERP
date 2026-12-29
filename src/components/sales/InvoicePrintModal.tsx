@@ -22,10 +22,16 @@ export default function InvoicePrintModal({ invoice, onClose }: InvoicePrintModa
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm overflow-y-auto print:p-0 print:bg-white">
-      <div className="bg-white text-zinc-900 rounded-xl w-full max-w-4xl shadow-2xl overflow-hidden print:shadow-none print:w-full print:max-w-none print:rounded-none">
-        {/* Top Control Bar (Hidden on Print) */}
-        <div className="bg-[#0b0f19] px-6 py-3 flex items-center justify-between text-white print:hidden border-b border-zinc-800">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-4 backdrop-blur-sm print:p-0 print:bg-white print:block"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white text-zinc-900 rounded-xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden print:shadow-none print:w-full print:max-w-none print:max-h-none print:rounded-none"
+      >
+        {/* Top Control Bar (Always visible, Hidden on Print) */}
+        <div className="bg-[#0b0f19] px-5 py-3 flex items-center justify-between text-white shrink-0 print:hidden border-b border-zinc-800">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-zinc-200">
               Tax Invoice Document • {invoice.invoice_number}
@@ -41,15 +47,17 @@ export default function InvoicePrintModal({ invoice, onClose }: InvoicePrintModa
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition-colors"
+              className="flex items-center gap-1 px-2.5 py-1.5 text-zinc-200 hover:text-white rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold transition-colors cursor-pointer"
+              title="Close Invoice Preview"
             >
               <X className="w-4 h-4" />
+              <span className="hidden sm:inline">Close</span>
             </button>
           </div>
         </div>
 
         {/* Authentic Indian GST Tax Invoice */}
-        <div className="p-8 print:p-6 text-xs bg-white text-zinc-900 space-y-5 font-sans">
+        <div className="p-6 sm:p-8 print:p-6 text-xs bg-white text-zinc-900 space-y-5 font-sans overflow-y-auto flex-1 print:overflow-visible">
           {/* Header */}
           <div className="border-b-2 border-zinc-900 pb-4 flex justify-between items-start">
             <div>

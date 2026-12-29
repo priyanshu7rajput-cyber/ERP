@@ -23,9 +23,17 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${plusJakarta.variable} font-sans h-full antialiased`}
     >
-      <body className="min-h-full bg-[#e8ecf1] text-slate-800 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('erp_theme');if(t==='dark'||(t==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');}}catch(e){}})();`,
+          }}
+        />
+      </head>
+      <body className="min-h-full bg-[#e8ecf1] text-slate-800 flex flex-col font-sans selection:bg-blue-600 selection:text-white transition-colors duration-200">
         <ERPProvider>{children}</ERPProvider>
       </body>
     </html>

@@ -863,14 +863,21 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
       created_at: new Date().toISOString(),
     };
 
-    // Update Stock
+    // Update Stock (and remove sold serial numbers for SERIAL items)
     setItems((prevItems) =>
       prevItems.map((item) => {
-        const soldItem = saleData.items.find((si) => si.item_id === item.id);
-        if (soldItem) {
+        const soldItems = saleData.items.filter((si) => si.item_id === item.id);
+        if (soldItems.length > 0) {
+          const totalSoldQty = soldItems.reduce((sum, si) => sum + si.quantity, 0);
+          const soldSerials = new Set(soldItems.flatMap((si) => si.serial_numbers || []));
+          const remainingSerials =
+            soldSerials.size > 0
+              ? (item.serial_numbers || []).filter((sn) => !soldSerials.has(sn))
+              : item.serial_numbers;
           return {
             ...item,
-            current_stock: Math.max(0, item.current_stock - soldItem.quantity),
+            current_stock: Math.max(0, item.current_stock - totalSoldQty),
+            serial_numbers: remainingSerials,
           };
         }
         return item;
@@ -996,15 +1003,22 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
       created_at: new Date().toISOString(),
     };
 
-    // Increment stock
+    // Increment stock (and add purchased serial numbers for SERIAL items)
     setItems((prevItems) =>
       prevItems.map((item) => {
-        const purItem = purchaseData.items.find((pi) => pi.item_id === item.id);
-        if (purItem) {
+        const purItems = purchaseData.items.filter((pi) => pi.item_id === item.id);
+        if (purItems.length > 0) {
+          const totalPurQty = purItems.reduce((sum, pi) => sum + pi.quantity, 0);
+          const incomingSerials = purItems.flatMap((pi) => pi.serial_numbers || []);
+          const mergedSerials =
+            incomingSerials.length > 0
+              ? Array.from(new Set([...(item.serial_numbers || []), ...incomingSerials]))
+              : item.serial_numbers;
           return {
             ...item,
-            current_stock: item.current_stock + purItem.quantity,
-            purchase_price: purItem.unit_price, // Update latest purchase cost
+            current_stock: item.current_stock + totalPurQty,
+            purchase_price: purItems[purItems.length - 1].unit_price, // Update latest purchase cost
+            serial_numbers: mergedSerials,
           };
         }
         return item;

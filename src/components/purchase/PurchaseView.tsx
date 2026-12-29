@@ -95,7 +95,7 @@ export default function PurchaseView() {
       );
     }
     return (
-      <span className="text-[10px] font-mono px-2.5 py-0.5 rounded font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700/60">
+      <span className="text-[10px] font-mono px-2.5 py-0.5 rounded font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700/60">
         DEBITED TO ACCOUNT
       </span>
     );
