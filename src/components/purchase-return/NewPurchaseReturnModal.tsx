@@ -12,10 +12,15 @@ interface NewPurchaseReturnModalProps {
 }
 
 export default function NewPurchaseReturnModal({ isOpen, onClose }: NewPurchaseReturnModalProps) {
-  const { parties, items, accounts, activeCompany, activeBranch, addPurchaseReturn } = useERP();
+  const { parties, items, accounts, daybooks, activeCompany, activeBranch, addPurchaseReturn } = useERP();
 
   const vendors = parties.filter((p) => p.type === 'VENDOR' || p.type === 'BOTH');
+  const prDaybooks = daybooks.filter(
+    (d) => d.company_id === activeCompany.id && d.type === 'PURCHASE_RETURN'
+  );
 
+  const [daybookId, setDaybookId] = useState<string>('');
+  const [daybookError, setDaybookError] = useState<string>('');
   const [vendorId, setVendorId] = useState<string>(vendors[0]?.id || '');
   const [returnNumber, setReturnNumber] = useState<string>(`DN-${Date.now().toString().slice(-4)}`);
   const [date, setDate] = useState<string>(new Date().toISOString().split('T')[0]);
@@ -89,13 +94,22 @@ export default function NewPurchaseReturnModal({ isOpen, onClose }: NewPurchaseR
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!daybookId) {
+      setDaybookError('Please select a Purchase Return Daybook before saving.');
+      return;
+    }
+    setDaybookError('');
     if (!selectedVendor) return;
+
+    const selectedDaybook = prDaybooks.find((d) => d.id === daybookId);
 
     const newReturn: Omit<PurchaseReturn, 'id' | 'created_at'> = {
       return_number: returnNumber,
       original_bill_number: originalBillNumber || undefined,
       company_id: activeCompany.id,
       branch_id: activeBranch.id,
+      daybook_id: selectedDaybook?.id,
+      daybook_name: selectedDaybook?.name,
       vendor_id: selectedVendor.id,
       vendor_name: selectedVendor.name,
       vendor_gstin: selectedVendor.gstin,
@@ -135,6 +149,37 @@ export default function NewPurchaseReturnModal({ isOpen, onClose }: NewPurchaseR
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          {/* Mandatory Purchase Return Daybook Selector */}
+          <div className="bg-orange-50/70 dark:bg-orange-500/10 border border-orange-200 dark:border-orange-500/30 rounded-xl p-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <label className="text-[11px] font-bold text-[#06204c] dark:text-zinc-200 whitespace-nowrap shrink-0">
+                Daybook <span className="text-rose-500">*</span>
+              </label>
+              <div className="flex-1">
+                <CustomSelect
+                  value={daybookId}
+                  onChange={(val) => {
+                    setDaybookId(val);
+                    setDaybookError('');
+                  }}
+                  compact
+                  placeholder="Select Purchase Return Daybook..."
+                  options={prDaybooks.map((d) => ({
+                    value: d.id,
+                    label: d.name,
+                    sublabel: d.code || undefined,
+                    badge: 'PURCHASE RETURN',
+                    badgeTone: 'amber' as const,
+                  }))}
+                />
+              </div>
+            </div>
+            {daybookError && (
+              <p className="mt-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                {daybookError}
+              </p>
+            )}
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 bg-[#f8fafc] dark:bg-zinc-900/50 p-3.5 rounded-xl border border-[#d6e0ed] dark:border-zinc-800/80">
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1">Vendor</label>

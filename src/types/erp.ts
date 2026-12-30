@@ -86,11 +86,29 @@ export interface TransactionItem {
 export type PaymentStatus = 'PAID' | 'PARTIAL' | 'UNPAID';
 export type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'UPI' | 'CHEQUE' | 'CREDIT';
 
+export type DaybookType =
+  | 'SALES'
+  | 'PURCHASE'
+  | 'SALES_RETURN'
+  | 'PURCHASE_RETURN'
+  | 'CASH'
+  | 'BANK';
+
+export interface Daybook {
+  id: string;
+  company_id: string;
+  name: string;
+  type: DaybookType;
+  code?: string;
+}
+
 export interface SaleInvoice {
   id: string;
   invoice_number: string;
   company_id: string;
   branch_id: string;
+  daybook_id?: string;
+  daybook_name?: string;
   customer_id: string;
   customer_name: string;
   customer_gstin?: string;
@@ -121,6 +139,8 @@ export interface SaleReturn {
   original_invoice_number?: string;
   company_id: string;
   branch_id: string;
+  daybook_id?: string;
+  daybook_name?: string;
   customer_id: string;
   customer_name: string;
   customer_gstin?: string;
@@ -141,6 +161,8 @@ export interface PurchaseBill {
   voucher_number: string; // Internal purchase #
   company_id: string;
   branch_id: string;
+  daybook_id?: string;
+  daybook_name?: string;
   vendor_id: string;
   vendor_name: string;
   vendor_gstin?: string;
@@ -171,6 +193,8 @@ export interface PurchaseReturn {
   original_bill_number?: string;
   company_id: string;
   branch_id: string;
+  daybook_id?: string;
+  daybook_name?: string;
   vendor_id: string;
   vendor_name: string;
   vendor_gstin?: string;
@@ -207,6 +231,8 @@ export interface Voucher {
   voucher_number: string;
   company_id: string;
   branch_id: string;
+  daybook_id?: string;
+  daybook_name?: string;
   voucher_type: VoucherType;
   date: string;
   account_id: string; // Source account (e.g., Bank or Cash paying / receiving)

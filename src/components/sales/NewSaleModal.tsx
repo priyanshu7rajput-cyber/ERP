@@ -14,10 +14,15 @@ interface NewSaleModalProps {
 }
 
 export default function NewSaleModal({ isOpen, onClose, onSuccess }: NewSaleModalProps) {
-  const { parties, items, accounts, activeCompany, activeBranch, addSale } = useERP();
+  const { parties, items, accounts, daybooks, activeCompany, activeBranch, addSale } = useERP();
 
   const customers = parties.filter((p) => p.type === 'CUSTOMER' || p.type === 'BOTH');
+  const salesDaybooks = daybooks.filter(
+    (d) => d.company_id === activeCompany.id && d.type === 'SALES'
+  );
 
+  const [daybookId, setDaybookId] = useState<string>('');
+  const [daybookError, setDaybookError] = useState<string>('');
   const [customerId, setCustomerId] = useState<string>(customers[0]?.id || '');
   const [date, setDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState<string>(
@@ -158,7 +163,14 @@ export default function NewSaleModal({ isOpen, onClose, onSuccess }: NewSaleModa
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!daybookId) {
+      setDaybookError('Please select a Sales Daybook before saving this invoice.');
+      return;
+    }
+    setDaybookError('');
     if (!selectedCustomer) return;
+
+    const selectedDaybook = salesDaybooks.find((d) => d.id === daybookId);
 
     let paymentStatus: 'PAID' | 'PARTIAL' | 'UNPAID' = 'UNPAID';
     if (paidAmount >= grandTotal) {
@@ -171,6 +183,8 @@ export default function NewSaleModal({ isOpen, onClose, onSuccess }: NewSaleModa
       invoice_number: invoiceNumber,
       company_id: activeCompany.id,
       branch_id: activeBranch.id,
+      daybook_id: selectedDaybook?.id,
+      daybook_name: selectedDaybook?.name,
       customer_id: selectedCustomer.id,
       customer_name: selectedCustomer.name,
       customer_gstin: selectedCustomer.gstin,
@@ -228,6 +242,37 @@ export default function NewSaleModal({ isOpen, onClose, onSuccess }: NewSaleModa
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
+          {/* Mandatory Sales Daybook Selector */}
+          <div className="bg-blue-50/70 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 rounded-xl p-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <label className="text-[11px] font-bold text-[#06204c] dark:text-zinc-200 whitespace-nowrap shrink-0">
+                Daybook <span className="text-rose-500">*</span>
+              </label>
+              <div className="flex-1">
+                <CustomSelect
+                  value={daybookId}
+                  onChange={(val) => {
+                    setDaybookId(val);
+                    setDaybookError('');
+                  }}
+                  compact
+                  placeholder="Select Sales Daybook..."
+                  options={salesDaybooks.map((d) => ({
+                    value: d.id,
+                    label: d.name,
+                    sublabel: d.code || undefined,
+                    badge: 'SALES',
+                    badgeTone: 'blue' as const,
+                  }))}
+                />
+              </div>
+            </div>
+            {daybookError && (
+              <p className="mt-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                {daybookError}
+              </p>
+            )}
+          </div>
           {/* Top metadata grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 bg-[#f8fafc] dark:bg-zinc-900/50 p-3.5 rounded-xl border border-[#d6e0ed] dark:border-zinc-800/80">
             <div>

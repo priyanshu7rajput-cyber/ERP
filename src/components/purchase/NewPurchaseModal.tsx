@@ -13,10 +13,15 @@ interface NewPurchaseModalProps {
 }
 
 export default function NewPurchaseModal({ isOpen, onClose }: NewPurchaseModalProps) {
-  const { parties, items, accounts, activeCompany, activeBranch, addPurchase } = useERP();
+  const { parties, items, accounts, daybooks, activeCompany, activeBranch, addPurchase } = useERP();
 
   const vendors = parties.filter((p) => p.type === 'VENDOR' || p.type === 'BOTH');
+  const purchaseDaybooks = daybooks.filter(
+    (d) => d.company_id === activeCompany.id && d.type === 'PURCHASE'
+  );
 
+  const [daybookId, setDaybookId] = useState<string>('');
+  const [daybookError, setDaybookError] = useState<string>('');
   const [vendorId, setVendorId] = useState<string>(vendors[0]?.id || '');
   const [billNumber, setBillNumber] = useState<string>(`BILL-${Math.floor(1000 + Math.random() * 9000)}`);
   const [voucherNumber, setVoucherNumber] = useState<string>(`PUR-${Date.now().toString().slice(-4)}`);
@@ -117,7 +122,14 @@ export default function NewPurchaseModal({ isOpen, onClose }: NewPurchaseModalPr
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!daybookId) {
+      setDaybookError('Please select a Purchase Daybook before saving this bill.');
+      return;
+    }
+    setDaybookError('');
     if (!selectedVendor) return;
+
+    const selectedDaybook = purchaseDaybooks.find((d) => d.id === daybookId);
 
     let paymentStatus: 'PAID' | 'PARTIAL' | 'UNPAID' = 'UNPAID';
     if (paidAmount >= grandTotal) {
@@ -131,6 +143,8 @@ export default function NewPurchaseModal({ isOpen, onClose }: NewPurchaseModalPr
       voucher_number: voucherNumber,
       company_id: activeCompany.id,
       branch_id: activeBranch.id,
+      daybook_id: selectedDaybook?.id,
+      daybook_name: selectedDaybook?.name,
       vendor_id: selectedVendor.id,
       vendor_name: selectedVendor.name,
       vendor_gstin: selectedVendor.gstin,
@@ -182,6 +196,37 @@ export default function NewPurchaseModal({ isOpen, onClose }: NewPurchaseModalPr
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
+          {/* Mandatory Purchase Daybook Selector */}
+          <div className="bg-indigo-50/70 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 rounded-xl p-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <label className="text-[11px] font-bold text-[#06204c] dark:text-zinc-200 whitespace-nowrap shrink-0">
+                Daybook <span className="text-rose-500">*</span>
+              </label>
+              <div className="flex-1">
+                <CustomSelect
+                  value={daybookId}
+                  onChange={(val) => {
+                    setDaybookId(val);
+                    setDaybookError('');
+                  }}
+                  compact
+                  placeholder="Select Purchase Daybook..."
+                  options={purchaseDaybooks.map((d) => ({
+                    value: d.id,
+                    label: d.name,
+                    sublabel: d.code || undefined,
+                    badge: 'PURCHASE',
+                    badgeTone: 'blue' as const,
+                  }))}
+                />
+              </div>
+            </div>
+            {daybookError && (
+              <p className="mt-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                {daybookError}
+              </p>
+            )}
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 bg-[#f8fafc] dark:bg-zinc-900/50 p-3.5 rounded-xl border border-[#d6e0ed] dark:border-zinc-800/80">
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1">

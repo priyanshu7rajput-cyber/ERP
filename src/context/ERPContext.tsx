@@ -14,6 +14,7 @@ import {
   Voucher,
   ActiveTab,
   TransactionItem,
+  Daybook,
 } from '@/types/erp';
 
 // Initial Companies
@@ -604,6 +605,15 @@ interface FinancialSummary {
   totalInventoryValuation: number;
 }
 
+const initialDaybooks: Daybook[] = [
+  { id: 'db-sales-1', company_id: 'comp-1', name: 'Main Sales Daybook', type: 'SALES', code: 'SAL' },
+  { id: 'db-pur-1', company_id: 'comp-1', name: 'Main Purchase Daybook', type: 'PURCHASE', code: 'PUR' },
+  { id: 'db-sret-1', company_id: 'comp-1', name: 'Sales Return Book (CN)', type: 'SALES_RETURN', code: 'SCN' },
+  { id: 'db-pret-1', company_id: 'comp-1', name: 'Purchase Return Book (DN)', type: 'PURCHASE_RETURN', code: 'PDN' },
+  { id: 'db-cash-1', company_id: 'comp-1', name: 'Main Cash Book', type: 'CASH', code: 'CSH' },
+  { id: 'db-bank-1', company_id: 'comp-1', name: 'Main Bank Book', type: 'BANK', code: 'BNK' },
+];
+
 interface ERPContextType {
   activeTab: ActiveTab;
   setActiveTab: (tab: ActiveTab) => void;
@@ -621,6 +631,7 @@ interface ERPContextType {
   purchaseReturns: PurchaseReturn[];
   accounts: BankCashAccount[];
   vouchers: Voucher[];
+  daybooks: Daybook[];
   financialSummary: FinancialSummary;
 
   // Actions
@@ -646,6 +657,8 @@ interface ERPContextType {
   addCompany: (company: Omit<Company, 'id'>) => void;
   addBranch: (branch: Omit<Branch, 'id'>) => void;
   addAccount: (account: Omit<BankCashAccount, 'id'>) => void;
+  addDaybook: (daybook: Omit<Daybook, 'id'>) => void;
+  deleteDaybook: (id: string) => void;
   resetToSampleData: () => void;
 }
 
@@ -667,6 +680,7 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   const [purchases, setPurchases] = useState<PurchaseBill[]>(initialPurchases);
   const [purchaseReturns, setPurchaseReturns] = useState<PurchaseReturn[]>(initialPurchaseReturns);
   const [vouchers, setVouchers] = useState<Voucher[]>(initialVouchers);
+  const [daybooks, setDaybooks] = useState<Daybook[]>(initialDaybooks);
 
   // Hydrate from localStorage after mount to avoid SSR hydration mismatches
   useEffect(() => {
@@ -691,6 +705,7 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     readStorage('erp_purchases', setPurchases);
     readStorage('erp_purchase_returns', setPurchaseReturns);
     readStorage('erp_vouchers', setVouchers);
+    readStorage('erp_daybooks', setDaybooks);
     setIsHydrated(true);
   }, []);
 
@@ -707,7 +722,8 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('erp_purchases', JSON.stringify(purchases));
     localStorage.setItem('erp_purchase_returns', JSON.stringify(purchaseReturns));
     localStorage.setItem('erp_vouchers', JSON.stringify(vouchers));
-  }, [isHydrated, companies, branches, parties, items, accounts, sales, salesReturns, purchases, purchaseReturns, vouchers]);
+    localStorage.setItem('erp_daybooks', JSON.stringify(daybooks));
+  }, [isHydrated, companies, branches, parties, items, accounts, sales, salesReturns, purchases, purchaseReturns, vouchers, daybooks]);
 
   const activeCompany = companies.find((c) => c.id === activeCompanyId) || companies[0] || initialCompanies[0];
   const activeBranch = branches.find((b) => b.id === activeBranchId) || branches[0] || initialBranches[0];
@@ -1207,6 +1223,15 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     setAccounts((prev) => [...prev, newAcc]);
   };
 
+  const addDaybook = (dbData: Omit<Daybook, 'id'>) => {
+    const newDb: Daybook = { ...dbData, id: `db-${Date.now()}` };
+    setDaybooks((prev) => [...prev, newDb]);
+  };
+
+  const deleteDaybook = (id: string) => {
+    setDaybooks((prev) => prev.filter((d) => d.id !== id));
+  };
+
   const resetToSampleData = () => {
     setCompanies(initialCompanies);
     setBranches(initialBranches);
@@ -1218,6 +1243,7 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     setPurchases(initialPurchases);
     setPurchaseReturns(initialPurchaseReturns);
     setVouchers(initialVouchers);
+    setDaybooks(initialDaybooks);
   };
 
   return (
@@ -1239,6 +1265,7 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
         purchaseReturns,
         accounts,
         vouchers,
+        daybooks,
         financialSummary,
         addSale,
         updateSale,
@@ -1262,6 +1289,8 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
         addCompany,
         addBranch,
         addAccount,
+        addDaybook,
+        deleteDaybook,
         resetToSampleData,
       }}
     >

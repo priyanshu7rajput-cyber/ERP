@@ -2,14 +2,37 @@
 
 import React, { useState } from 'react';
 import { useERP } from '@/context/ERPContext';
-import { Item } from '@/types/erp';
-import { Boxes, Plus, Search, AlertTriangle, X, Edit2, CheckCircle2, Trash2, Tag, Layers, Bookmark } from 'lucide-react';
+import { Item, DaybookType } from '@/types/erp';
+import { Boxes, Plus, Search, AlertTriangle, X, Edit2, CheckCircle2, Trash2, Tag, Layers, Bookmark, BookOpen } from 'lucide-react';
 import CustomSelect from '../ui/CustomSelect';
 
-type InventorySection = 'products' | 'categories' | 'brands' | 'series';
+type InventorySection = 'products' | 'categories' | 'brands' | 'series' | 'daybooks';
+
+const DAYBOOK_TYPE_OPTIONS: { value: DaybookType; label: string }[] = [
+  { value: 'SALES', label: 'Sales' },
+  { value: 'PURCHASE', label: 'Purchase' },
+  { value: 'SALES_RETURN', label: 'Sales Return' },
+  { value: 'PURCHASE_RETURN', label: 'Purchase Return' },
+  { value: 'CASH', label: 'Cash' },
+  { value: 'BANK', label: 'Bank' },
+];
+
+const DAYBOOK_BADGE_CLASSES: Record<DaybookType, string> = {
+  SALES: 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30',
+  PURCHASE: 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30',
+  SALES_RETURN: 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30',
+  PURCHASE_RETURN: 'bg-orange-50 dark:bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-500/30',
+  CASH: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30',
+  BANK: 'bg-cyan-50 dark:bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-200 dark:border-cyan-500/30',
+};
 
 export default function InventoryView() {
-  const { items, activeCompany, addItem, updateItem } = useERP();
+  const { items, activeCompany, addItem, updateItem, daybooks, addDaybook, deleteDaybook } = useERP();
+  const [daybookModalOpen, setDaybookModalOpen] = useState(false);
+  const [newDaybookName, setNewDaybookName] = useState('');
+  const [newDaybookType, setNewDaybookType] = useState<DaybookType>('SALES');
+  const [newDaybookCode, setNewDaybookCode] = useState('');
+  const [daybookFilterType, setDaybookFilterType] = useState<'ALL' | DaybookType>('ALL');
   const [activeSection, setActiveSection] = useState<InventorySection>('products');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
@@ -244,6 +267,11 @@ export default function InventoryView() {
           onClick={() => {
             if (activeSection === 'products') {
               handleOpenAdd();
+            } else if (activeSection === 'daybooks') {
+              setNewDaybookName('');
+              setNewDaybookCode('');
+              setNewDaybookType('SALES');
+              setDaybookModalOpen(true);
             } else {
               setMasterInputName('');
               setMasterModalType(activeSection);
@@ -259,12 +287,14 @@ export default function InventoryView() {
               ? 'Add New Category'
               : activeSection === 'brands'
               ? 'Add New Brand'
-              : 'Add New Series'}
+              : activeSection === 'series'
+              ? 'Add New Series'
+              : 'Add New Daybook'}
           </span>
         </button>
       </div>
 
-      {/* Dedicated Section Tabs: Products | Categories | Brands | Series */}
+      {/* Dedicated Section Tabs: Products | Categories | Brands | Series | Daybooks */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5 p-1 bg-white dark:bg-[#0d121f] border border-[#d6e0ed] dark:border-zinc-800 rounded-full shadow-2xs w-fit">
           {[
@@ -272,6 +302,7 @@ export default function InventoryView() {
             { id: 'categories' as const, label: 'Categories', count: uniqueCategories.length, Icon: Tag },
             { id: 'brands' as const, label: 'Brands', count: uniqueBrands.length, Icon: Bookmark },
             { id: 'series' as const, label: 'Series', count: uniqueSeries.length, Icon: Layers },
+            { id: 'daybooks' as const, label: 'Daybooks', count: daybooks.filter((d) => d.company_id === activeCompany.id).length, Icon: BookOpen },
           ].map(({ id, label, count, Icon }) => {
             const isActive = activeSection === id;
             return (
@@ -342,8 +373,106 @@ export default function InventoryView() {
         )}
       </div>
 
+      {/* Dedicated Daybooks Section */}
+      {activeSection === 'daybooks' && (() => {
+        const companyDaybooks = daybooks.filter((d) => d.company_id === activeCompany.id);
+        const visibleDaybooks =
+          daybookFilterType === 'ALL'
+            ? companyDaybooks
+            : companyDaybooks.filter((d) => d.type === daybookFilterType);
+        return (
+          <div className="rounded-2xl bg-white dark:bg-[#0d121f] border border-[#d6e0ed] dark:border-zinc-800/90 p-5 shadow-[0_4px_25px_rgba(6,39,87,0.05)] space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-zinc-800">
+              <div>
+                <h2 className="text-sm font-bold text-[#06204c] dark:text-zinc-100">
+                  All Daybooks ({visibleDaybooks.length})
+                </h2>
+                <p className="text-[11px] text-slate-400 dark:text-zinc-500">
+                  Each daybook appears only in its matching module (Sales, Purchase, Returns, Cash, Bank).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewDaybookName('');
+                  setNewDaybookCode('');
+                  setNewDaybookType('SALES');
+                  setDaybookModalOpen(true);
+                }}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full text-xs font-semibold cursor-pointer shadow-xs self-start sm:self-auto"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add New Daybook</span>
+              </button>
+            </div>
+
+            {/* Type Filter Pills */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[{ value: 'ALL' as const, label: 'All Types' }, ...DAYBOOK_TYPE_OPTIONS].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setDaybookFilterType(opt.value)}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold transition-all cursor-pointer border ${
+                    daybookFilterType === opt.value
+                      ? 'bg-[#0a2046] text-white border-[#0a2046]'
+                      : 'bg-slate-50 dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 border-slate-200 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-800'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {visibleDaybooks.length === 0 ? (
+              <div className="py-12 text-center rounded-xl border border-dashed border-slate-200 dark:border-zinc-700 text-slate-400 dark:text-zinc-500 text-xs">
+                No daybooks found. Click <strong>+ Add New Daybook</strong> to create one.
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-[#d6e0ed] dark:border-zinc-800/90">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#f8fafc] dark:bg-zinc-900/60 text-slate-500 dark:text-zinc-400 text-[10px] font-mono uppercase tracking-wider border-b border-[#d6e0ed] dark:border-zinc-800/80">
+                    <tr>
+                      <th className="py-3 px-4 font-semibold w-12">#</th>
+                      <th className="py-3 px-4 font-semibold">Daybook Name</th>
+                      <th className="py-3 px-4 font-semibold">Type / Module</th>
+                      <th className="py-3 px-4 font-semibold">Code</th>
+                      <th className="py-3 px-4 font-semibold text-right w-24">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-zinc-800/60 text-slate-700 dark:text-zinc-300">
+                    {visibleDaybooks.map((db, idx) => (
+                      <tr key={db.id} className="hover:bg-[#f2f6fc] dark:hover:bg-zinc-800/30 transition-colors">
+                        <td className="py-3 px-4 font-mono text-slate-400 dark:text-zinc-500">{idx + 1}</td>
+                        <td className="py-3 px-4 font-semibold text-[#06204c] dark:text-zinc-100">{db.name}</td>
+                        <td className="py-3 px-4">
+                          <span className={`text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border ${DAYBOOK_BADGE_CLASSES[db.type]}`}>
+                            {db.type.replace('_', ' ')}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 font-mono text-slate-500 dark:text-zinc-400">{db.code || '—'}</td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => deleteDaybook(db.id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition-colors cursor-pointer"
+                            title="Delete Daybook"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
       {/* Dedicated Master List View: Categories / Brands / Series */}
-      {activeSection !== 'products' && (() => {
+      {activeSection !== 'products' && activeSection !== 'daybooks' && (() => {
         const list =
           activeSection === 'categories'
             ? uniqueCategories
@@ -550,6 +679,99 @@ export default function InventoryView() {
           </table>
         </div>
       </div>
+      )}
+
+      {/* Add New Daybook Modal */}
+      {daybookModalOpen && (
+        <div
+          onClick={() => setDaybookModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-white dark:bg-[#0f1423] border border-slate-200 dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden"
+          >
+            <div className="px-5 py-3.5 bg-slate-50 dark:bg-zinc-900/90 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-zinc-100">
+                Add New Daybook
+              </h3>
+              <button
+                type="button"
+                onClick={() => setDaybookModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newDaybookName.trim()) return;
+                addDaybook({
+                  company_id: activeCompany.id,
+                  name: newDaybookName.trim(),
+                  type: newDaybookType,
+                  code: newDaybookCode.trim().toUpperCase() || undefined,
+                });
+                setDaybookModalOpen(false);
+              }}
+              className="p-5 space-y-4 text-xs"
+            >
+              <div>
+                <label className="block text-slate-600 dark:text-zinc-400 font-semibold mb-1.5">
+                  Daybook Type *
+                </label>
+                <CustomSelect
+                  value={newDaybookType}
+                  onChange={(val) => setNewDaybookType(val as DaybookType)}
+                  compact
+                  options={DAYBOOK_TYPE_OPTIONS}
+                />
+              </div>
+              <div>
+                <label className="block text-slate-600 dark:text-zinc-400 font-semibold mb-1.5">
+                  Daybook Name *
+                </label>
+                <input
+                  type="text"
+                  value={newDaybookName}
+                  onChange={(e) => setNewDaybookName(e.target.value)}
+                  placeholder="e.g. GST Sales Book, HDFC Bank Book"
+                  className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                  autoFocus
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-slate-600 dark:text-zinc-400 font-semibold mb-1.5">
+                  Prefix / Code (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={newDaybookCode}
+                  onChange={(e) => setNewDaybookCode(e.target.value)}
+                  placeholder="e.g. SAL-GST, BNK-01"
+                  className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white font-mono focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDaybookModalOpen(false)}
+                  className="px-4 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold cursor-pointer"
+                >
+                  Save Daybook
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
       {/* Add New Category / Brand / Series Modal */}

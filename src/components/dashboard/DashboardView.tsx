@@ -1,9 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { ChevronDown, ChevronRight, MoreHorizontal } from 'lucide-react';
 import { useERP } from '@/context/ERPContext';
 import WorldMap from './WorldMap';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const FULL_MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
 
 const DEMOGRAPHICS = [
   { age: '65-100', male: 12, female: 12 },
@@ -24,8 +30,107 @@ const MARKET_PINS = [
 ];
 
 export default function DashboardView() {
-  const { financialSummary } = useERP();
+  const { financialSummary, sales, purchases, activeCompany } = useERP();
   const [period, setPeriod] = useState<'This year' | 'Last year'>('This year');
+  const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(null);
+
+  const targetYear = useMemo(() => {
+    const nowYear = new Date().getFullYear();
+    return period === 'This year' ? nowYear : nowYear - 1;
+  }, [period]);
+
+  // Aggregate REAL monthly Sales & Purchase data for all 12 months
+  const monthlyData = useMemo(() => {
+    const data = MONTHS.map((label, idx) => ({
+      monthIdx: idx,
+      label,
+      fullLabel: FULL_MONTHS[idx],
+      sales: 0,
+      purchase: 0,
+    }));
+
+    sales
+      .filter((s) => s.company_id === activeCompany.id)
+      .forEach((s) => {
+        const d = new Date(s.date);
+        if (!Number.isNaN(d.getTime()) && d.getFullYear() === targetYear) {
+          data[d.getMonth()].sales += Number(s.grand_total) || 0;
+        }
+      });
+
+    purchases
+      .filter((p) => p.company_id === activeCompany.id)
+      .forEach((p) => {
+        const d = new Date(p.date);
+        if (!Number.isNaN(d.getTime()) && d.getFullYear() === targetYear) {
+          data[d.getMonth()].purchase += Number(p.grand_total) || 0;
+        }
+      });
+
+    return data;
+  }, [sales, purchases, activeCompany.id, targetYear]);
+
+  const yearSalesTotal = monthlyData.reduce((sum, m) => sum + m.sales, 0);
+  const yearPurchaseTotal = monthlyData.reduce((sum, m) => sum + m.purchase, 0);
+
+  // Default active month on chart: hovered month, or latest month with data, or current month
+  const activeMonthIdx = useMemo(() => {
+    if (hoveredMonthIdx !== null) return hoveredMonthIdx;
+    for (let i = 11; i >= 0; i--) {
+      if (monthlyData[i].sales > 0 || monthlyData[i].purchase > 0) return i;
+    }
+    return new Date().getMonth();
+  }, [hoveredMonthIdx, monthlyData]);
+
+  // Chart geometry
+  const chartW = 600;
+  const plotLeft = 48;
+  const plotRight = 582;
+  const plotTop = 18;
+  const plotBottom = 152;
+  const plotH = plotBottom - plotTop;
+  const stepX = (plotRight - plotLeft) / 11;
+
+  const rawMax = Math.max(
+    ...monthlyData.map((m) => Math.max(m.sales, m.purchase)),
+    0
+  );
+  const yMax = rawMax > 0 ? Math.ceil((rawMax * 1.15) / 1000) * 1000 : 10000;
+
+  const getX = (idx: number) => plotLeft + idx * stepX;
+  const getY = (val: number) => plotBottom - (val / yMax) * plotH;
+
+  const formatAxisINR = (val: number) => {
+    if (val === 0) return '₹0';
+    if (val >= 100000) return `₹${(val / 100000).toFixed(val % 100000 === 0 ? 0 : 1)}L`;
+    if (val >= 1000) return `₹${Math.round(val / 1000)}K`;
+    return `₹${Math.round(val)}`;
+  };
+
+  const formatINR = (val: number) =>
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0,
+    }).format(val);
+
+  const salesPoints = monthlyData.map((m, i) => `${getX(i)},${getY(m.sales)}`).join(' ');
+  const purchasePoints = monthlyData.map((m, i) => `${getX(i)},${getY(m.purchase)}`).join(' ');
+
+  const salesAreaPath = `M ${getX(0)},${plotBottom} ` +
+    monthlyData.map((m, i) => `L ${getX(i)},${getY(m.sales)}`).join(' ') +
+    ` L ${getX(11)},${plotBottom} Z`;
+
+  const purchaseAreaPath = `M ${getX(0)},${plotBottom} ` +
+    monthlyData.map((m, i) => `L ${getX(i)},${getY(m.purchase)}`).join(' ') +
+    ` L ${getX(11)},${plotBottom} Z`;
+
+  const activeData = monthlyData[activeMonthIdx];
+  const activeX = getX(activeMonthIdx);
+  const activeSalesY = getY(activeData.sales);
+  const activePurchaseY = getY(activeData.purchase);
+  const tooltipLeftPct = (activeX / chartW) * 100;
+  const showTooltipOnLeft = activeMonthIdx >= 7;
 
   const formatMoney = (val: number, fallback: string) =>
     val > 0
@@ -36,8 +141,12 @@ export default function DashboardView() {
         }).format(val)
       : fallback;
 
-  const totalEarningsMain = formatMoney(financialSummary?.netSales || 0, '$74,590.00');
-  const totalEarningsSub = formatMoney(financialSummary?.totalPurchases || 0, '$24,450.00');
+  const totalEarningsMain = new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 2,
+  }).format(yearSalesTotal || financialSummary?.netSales || 0);
+  const totalEarningsSub = formatMoney(yearPurchaseTotal || financialSummary?.totalPurchases || 0, '₹0.00');
 
   return (
     <div className="w-full space-y-4 pb-6 font-sans text-slate-900 dark:text-zinc-100">
@@ -84,12 +193,23 @@ export default function DashboardView() {
             </div>
           </div>
 
-          {/* SVG Hatched Band Chart */}
-          <div className="relative mt-4 flex-1 w-full">
+          {/* Interactive 12-Month Real Sales & Purchase Chart */}
+          <div
+            className="relative mt-4 flex-1 w-full select-none"
+            onMouseLeave={() => setHoveredMonthIdx(null)}
+            onMouseMove={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const relX = ((e.clientX - rect.left) / rect.width) * chartW;
+              const idx = Math.round((relX - plotLeft) / stepX);
+              const clamped = Math.max(0, Math.min(11, idx));
+              if (clamped !== hoveredMonthIdx) {
+                setHoveredMonthIdx(clamped);
+              }
+            }}
+          >
             <svg
-              viewBox="0 0 600 180"
-              className="w-full h-[200px] overflow-visible"
-              preserveAspectRatio="none"
+              viewBox="0 0 600 182"
+              className="w-full h-[215px] overflow-visible cursor-crosshair"
             >
               <defs>
                 <pattern
@@ -105,155 +225,223 @@ export default function DashboardView() {
                     x2="0"
                     y2="6"
                     stroke="#94a3b8"
-                    strokeOpacity="0.45"
-                    strokeWidth="1.5"
+                    strokeOpacity="0.28"
+                    strokeWidth="1.2"
                   />
                 </pattern>
-                <linearGradient id="marGlow" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#d96b3d" stopOpacity="0.18" />
-                  <stop offset="100%" stopColor="#d96b3d" stopOpacity="0.03" />
+                <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#62b8f5" stopOpacity="0.26" />
+                  <stop offset="100%" stopColor="#62b8f5" stopOpacity="0.02" />
+                </linearGradient>
+                <linearGradient id="purchaseFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#d96b3d" stopOpacity="0.24" />
+                  <stop offset="100%" stopColor="#d96b3d" stopOpacity="0.02" />
+                </linearGradient>
+                <linearGradient id="activeColGlow" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#d96b3d" stopOpacity="0.16" />
+                  <stop offset="100%" stopColor="#62b8f5" stopOpacity="0.04" />
                 </linearGradient>
               </defs>
 
-              {/* Horizontal grid lines */}
-              {[15, 45, 75, 105, 135, 155].map((y, idx) => (
-                <line
-                  key={idx}
-                  x1="36"
-                  y1={y}
-                  x2="590"
-                  y2={y}
-                  stroke="currentColor"
-                  className="text-slate-200 dark:text-zinc-800"
-                  strokeOpacity="0.8"
-                  strokeDasharray="2 2"
-                />
-              ))}
+              {/* Horizontal grid lines & dynamic Y-axis labels */}
+              {[0, 0.25, 0.5, 0.75, 1].map((frac, idx) => {
+                const y = plotBottom - frac * plotH;
+                const val = yMax * frac;
+                return (
+                  <g key={idx}>
+                    <line
+                      x1={plotLeft}
+                      y1={y}
+                      x2={plotRight}
+                      y2={y}
+                      stroke="currentColor"
+                      className="text-slate-200 dark:text-zinc-800"
+                      strokeOpacity="0.85"
+                      strokeDasharray="2 3"
+                    />
+                    <text
+                      x={plotLeft - 8}
+                      y={y + 3.5}
+                      textAnchor="end"
+                      fontSize="9.5"
+                      fill="#64748b"
+                      fontFamily="monospace"
+                    >
+                      {formatAxisINR(val)}
+                    </text>
+                  </g>
+                );
+              })}
 
-              {/* Y-axis labels */}
-              {[
-                { label: '50K', y: 18 },
-                { label: '40k', y: 48 },
-                { label: '30k', y: 78 },
-                { label: '20k', y: 108 },
-                { label: '10k', y: 138 },
-                { label: '0k', y: 162 },
-              ].map((t) => (
-                <text
-                  key={t.label}
-                  x="0"
-                  y={t.y}
-                  fontSize="10"
-                  fill="#64748b"
-                  fontFamily="monospace"
-                >
-                  {t.label}
-                </text>
-              ))}
+              {/* Soft shaded & hatched areas */}
+              <path d={salesAreaPath} fill="url(#salesFill)" className="transition-all duration-300" />
+              <path d={purchaseAreaPath} fill="url(#purchaseFill)" className="transition-all duration-300" />
+              <path d={salesAreaPath} fill="url(#hatchBand)" opacity="0.45" className="transition-all duration-300" />
 
-              {/* March Highlight Column */}
-              <rect x="268" y="8" width="32" height="152" fill="url(#marGlow)" rx="4" />
+              {/* Animated Active Month Highlight Column (only on hover) */}
+              {hoveredMonthIdx !== null && (
+                <>
+                  <rect
+                    x={activeX - 18}
+                    y={plotTop - 6}
+                    width="36"
+                    height={plotH + 6}
+                    rx="8"
+                    fill="url(#activeColGlow)"
+                    style={{ transition: 'x 180ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+                  />
 
-              {/* Hatched Band Area */}
-              <path
-                d="M40 42 L155 88 L284 48 L415 80 L580 65 L580 120 L415 142 L284 102 L155 138 L40 90 Z"
-                fill="url(#hatchBand)"
-              />
+                  {/* Animated Purchase & Sales mini bars at active month */}
+                  <rect
+                    x={activeX - 10}
+                    y={activePurchaseY}
+                    width="9"
+                    height={Math.max(0, plotBottom - activePurchaseY)}
+                    rx="3"
+                    fill="#d96b3d"
+                    fillOpacity="0.65"
+                    style={{ transition: 'all 200ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+                  />
+                  <rect
+                    x={activeX + 1}
+                    y={activeSalesY}
+                    width="9"
+                    height={Math.max(0, plotBottom - activeSalesY)}
+                    rx="3"
+                    fill="#62b8f5"
+                    fillOpacity="0.7"
+                    style={{ transition: 'all 200ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+                  />
 
-              {/* March Orange/Blue Bars inside band */}
-              <rect x="271" y="48" width="26" height="24" fill="#d96b3d" fillOpacity="0.45" />
-              <rect x="271" y="72" width="26" height="30" fill="#62b8f5" fillOpacity="0.5" />
+                  {/* Animated vertical tracking line */}
+                  <line
+                    x1={activeX}
+                    y1={plotTop - 6}
+                    x2={activeX}
+                    y2={plotBottom}
+                    stroke="#d96b3d"
+                    strokeWidth="1.2"
+                    strokeDasharray="3 2"
+                    strokeOpacity="0.65"
+                    style={{ transition: 'all 180ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+                  />
+                </>
+              )}
 
-              {/* Top & Bottom Lines */}
+              {/* Sales & Purchase trend lines */}
               <polyline
-                points="40,26 155,74 284,38 415,68 580,52"
+                points={purchasePoints}
                 fill="none"
-                stroke="#cbd5e1"
-                strokeWidth="1.2"
-              />
-              <polyline
-                points="40,104 155,152 284,116 415,150 580,128"
-                fill="none"
-                stroke="#cbd5e1"
-                strokeWidth="1.2"
-              />
-
-              {/* March Center Vertical Line */}
-              <line
-                x1="284"
-                y1="10"
-                x2="284"
-                y2="160"
                 stroke="#d96b3d"
-                strokeWidth="1.5"
-                strokeOpacity="0.6"
+                strokeWidth="2"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+              <polyline
+                points={salesPoints}
+                fill="none"
+                stroke="#62b8f5"
+                strokeWidth="2"
+                strokeLinejoin="round"
+                strokeLinecap="round"
               />
 
-              {/* Dots */}
-              {[
-                { x: 155, y: 74, c: '#0f172a' },
-                { x: 155, y: 152, c: '#0f172a' },
-                { x: 284, y: 38, c: '#d96b3d', ring: true },
-                { x: 284, y: 116, c: '#62b8f5', ring: true },
-                { x: 580, y: 52, c: '#0f172a' },
-                { x: 580, y: 128, c: '#0f172a' },
-              ].map((pt, i) => (
-                <circle
-                  key={i}
-                  cx={pt.x}
-                  cy={pt.y}
-                  r={pt.ring ? 3.5 : 2.5}
-                  fill={pt.ring ? '#ffffff' : pt.c}
-                  stroke={pt.c}
-                  strokeWidth={pt.ring ? 2 : 0}
-                />
-              ))}
+              {/* Static dots for all 12 months */}
+              {monthlyData.map((m, i) => {
+                const isActive = hoveredMonthIdx !== null && i === hoveredMonthIdx;
+                return (
+                  <g key={m.label}>
+                    <circle
+                      cx={getX(i)}
+                      cy={getY(m.purchase)}
+                      r={isActive ? 5 : m.purchase > 0 ? 3 : 1.8}
+                      fill={isActive ? '#ffffff' : '#d96b3d'}
+                      stroke="#d96b3d"
+                      strokeWidth={isActive ? 2.5 : 0}
+                      style={{ transition: 'r 160ms ease, stroke-width 160ms ease' }}
+                    />
+                    <circle
+                      cx={getX(i)}
+                      cy={getY(m.sales)}
+                      r={isActive ? 5 : m.sales > 0 ? 3 : 1.8}
+                      fill={isActive ? '#ffffff' : '#62b8f5'}
+                      stroke="#62b8f5"
+                      strokeWidth={isActive ? 2.5 : 0}
+                      style={{ transition: 'r 160ms ease, stroke-width 160ms ease' }}
+                    />
+                  </g>
+                );
+              })}
 
-              {/* X-axis Labels */}
-              {[
-                { label: 'Jan', x: 36, bold: false },
-                { label: 'Feb', x: 146, bold: false },
-                { label: 'Mar', x: 274, bold: true },
-                { label: 'Apr', x: 406, bold: false },
-                { label: 'May', x: 562, bold: false },
-              ].map((m) => (
-                <text
-                  key={m.label}
-                  x={m.x}
-                  y="176"
-                  fontSize="10"
-                  fill={m.bold ? '#0f172a' : '#64748b'}
-                  fontWeight={m.bold ? '700' : '400'}
-                >
-                  {m.label}
-                </text>
-              ))}
+              {/* X-axis Labels: ALL 12 months */}
+              {monthlyData.map((m, i) => {
+                const isActive = hoveredMonthIdx !== null && i === hoveredMonthIdx;
+                return (
+                  <text
+                    key={m.label}
+                    x={getX(i)}
+                    y="172"
+                    textAnchor="middle"
+                    fontSize="10"
+                    fill={isActive ? '#d96b3d' : '#64748b'}
+                    fontWeight={isActive ? '700' : '500'}
+                    style={{ transition: 'fill 150ms ease' }}
+                  >
+                    {m.label}
+                  </text>
+                );
+              })}
             </svg>
 
-            {/* Floating March Tooltip */}
-            <div className="hidden sm:block absolute top-[22%] left-[52%] bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg shadow-lg px-3 py-2 text-[11px] pointer-events-none">
-              <div className="font-semibold text-slate-800 dark:text-zinc-100 mb-1">
-                March 2026
+            {/* Smoothly Animated Floating Tooltip following hovered month (only on hover) */}
+            {hoveredMonthIdx !== null && (
+            <div
+              style={{
+                left: showTooltipOnLeft
+                  ? `calc(${tooltipLeftPct}% - 16px)`
+                  : `calc(${tooltipLeftPct}% + 16px)`,
+                transform: showTooltipOnLeft ? 'translateX(-100%)' : 'translateX(0)',
+                transition: 'left 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+              className="absolute top-[14%] min-w-[160px] bg-white/95 dark:bg-zinc-900/95 backdrop-blur-sm border border-slate-200 dark:border-zinc-700 rounded-xl shadow-[0_12px_28px_-8px_rgba(6,39,87,0.2)] px-3.5 py-2.5 text-[11px] pointer-events-none z-10"
+            >
+              <div className="font-bold text-slate-800 dark:text-zinc-100 mb-1.5 flex items-center justify-between">
+                <span>
+                  {activeData.fullLabel} {targetYear}
+                </span>
               </div>
               <div className="flex items-center justify-between gap-4 text-slate-500 dark:text-zinc-400">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-xs bg-[#d96b3d]" />
                   Purchase
                 </span>
-                <span className="font-bold text-slate-900 dark:text-white font-mono">
-                  $9,569
+                <span className="font-bold text-slate-900 dark:text-white font-mono tabular-nums">
+                  {formatINR(activeData.purchase)}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-4 text-slate-500 dark:text-zinc-400 mt-0.5">
+              <div className="flex items-center justify-between gap-4 text-slate-500 dark:text-zinc-400 mt-1">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-xs bg-[#62b8f5]" />
                   Sales
                 </span>
-                <span className="font-bold text-slate-900 dark:text-white font-mono">
-                  $9,569
+                <span className="font-bold text-slate-900 dark:text-white font-mono tabular-nums">
+                  {formatINR(activeData.sales)}
+                </span>
+              </div>
+              <div className="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-4 text-[10px]">
+                <span className="text-slate-400 font-medium">Net</span>
+                <span
+                  className={`font-bold font-mono tabular-nums ${
+                    activeData.sales - activeData.purchase >= 0
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-rose-600 dark:text-rose-400'
+                  }`}
+                >
+                  {formatINR(activeData.sales - activeData.purchase)}
                 </span>
               </div>
             </div>
+            )}
           </div>
         </div>
 

@@ -61,7 +61,7 @@ export default function ReportsView() {
 
   const filterOptionsByTab: Record<ReportSubTab, string[]> = {
     Overview: ['ALL'],
-    Statements: ['ALL'],
+    Statements: ['ALL', 'Account Statement', 'Daybook'],
     'Balance Sheet': ['ALL', 'Assets', 'Liabilities'],
     'Profit & Loss': ['ALL', 'Income', 'Expense'],
     'Bill to Bill Profit': ['ALL', 'Profit', 'Loss'],
@@ -513,7 +513,7 @@ export default function ReportsView() {
       {/* ========================================================================= */}
       {activeSubTab === 'Statements' && (
         <div className="animate-in fade-in duration-200">
-          <StatementReportView />
+          <StatementReportView filterMode={statusFilter} searchTerm={reportSearch} />
         </div>
       )}
 

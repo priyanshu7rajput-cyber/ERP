@@ -139,7 +139,7 @@ interface NewVoucherModalProps {
 }
 
 export default function NewVoucherModal({ isOpen, onClose, defaultType = 'RECEIPT' }: NewVoucherModalProps) {
-  const { parties, accounts, activeCompany, activeBranch, addVoucher } = useERP();
+  const { parties, accounts, daybooks, activeCompany, activeBranch, addVoucher } = useERP();
 
   const [voucherType, setVoucherType] = useState<VoucherType>(defaultType);
   const [voucherNumber, setVoucherNumber] = useState<string>(
@@ -147,6 +147,14 @@ export default function NewVoucherModal({ isOpen, onClose, defaultType = 'RECEIP
   );
   const [date, setDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [accountId, setAccountId] = useState<string>(accounts[0]?.id || '');
+  const [daybookId, setDaybookId] = useState<string>('');
+  const [daybookError, setDaybookError] = useState<string>('');
+
+  const selectedSourceAcc = accounts.find((a) => a.id === accountId);
+  const expectedDaybookType = selectedSourceAcc?.type === 'BANK' ? 'BANK' : 'CASH';
+  const filteredVoucherDaybooks = daybooks.filter(
+    (d) => d.company_id === activeCompany.id && d.type === expectedDaybookType
+  );
   const [toAccountId, setToAccountId] = useState<string>(accounts[1]?.id || accounts[0]?.id || '');
   const [partyId, setPartyId] = useState<string>(parties[0]?.id || '');
   const [amount, setAmount] = useState<number>(10000);
@@ -173,12 +181,20 @@ export default function NewVoucherModal({ isOpen, onClose, defaultType = 'RECEIP
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!daybookId) {
+      setDaybookError(`Please select a ${expectedDaybookType === 'BANK' ? 'Bank' : 'Cash'} Daybook before saving.`);
+      return;
+    }
+    setDaybookError('');
+    const selectedDaybook = filteredVoucherDaybooks.find((d) => d.id === daybookId);
     if (!selectedAccount) return;
 
     const newVoucher: Omit<Voucher, 'id' | 'created_at'> = {
       voucher_number: voucherNumber,
       company_id: activeCompany.id,
       branch_id: activeBranch.id,
+      daybook_id: selectedDaybook?.id,
+      daybook_name: selectedDaybook?.name,
       voucher_type: voucherType,
       date,
       account_id: selectedAccount.id,
@@ -230,6 +246,36 @@ export default function NewVoucherModal({ isOpen, onClose, defaultType = 'RECEIP
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          {/* Mandatory Cash / Bank Daybook Selector */}
+          <div className="bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <label className="text-[11px] font-bold text-[#06204c] dark:text-zinc-200 whitespace-nowrap shrink-0">
+                Daybook <span className="text-rose-500">*</span>
+              </label>
+              <div className="flex-1">
+                <CustomSelect
+                  value={daybookId}
+                  onChange={(val) => {
+                    setDaybookId(val);
+                    setDaybookError('');
+                  }}
+                  placeholder={`Select ${expectedDaybookType === 'BANK' ? 'Bank' : 'Cash'} Daybook...`}
+                  options={filteredVoucherDaybooks.map((d) => ({
+                    value: d.id,
+                    label: d.name,
+                    sublabel: d.code || undefined,
+                    badge: expectedDaybookType,
+                    badgeTone: 'emerald' as const,
+                  }))}
+                />
+              </div>
+            </div>
+            {daybookError && (
+              <p className="mt-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                {daybookError}
+              </p>
+            )}
+          </div>
           {/* Segmented Type Toggle */}
           <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#f2f6fc] dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-800 rounded-xl">
             <button
