@@ -5,6 +5,7 @@ import { useERP } from '@/context/ERPContext';
 import { Database, Building2, Store, Plus, CheckCircle2, Settings as SettingsIcon } from 'lucide-react';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import SettingsModal from './SettingsModal';
+import CustomSelect from '../ui/CustomSelect';
 
 export default function SettingsView() {
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
@@ -199,20 +200,19 @@ export default function SettingsView() {
                 className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700/80 rounded-lg p-2 text-slate-900 dark:text-white font-mono"
                 required
               />
-              <select
+              <CustomSelect
                 value={newCompState}
-                onChange={(e) => {
-                  setNewCompState(e.target.value);
-                  setNewCompStateCode(
-                    e.target.value === 'Delhi' ? '07' : e.target.value === 'Haryana' ? '06' : '27'
-                  );
+                onChange={(val) => {
+                  setNewCompState(val);
+                  setNewCompStateCode(val === 'Delhi' ? '07' : val === 'Haryana' ? '06' : '27');
                 }}
-                className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700/80 rounded-lg p-2 text-slate-900 dark:text-white"
-              >
-                <option value="Delhi">Delhi (07)</option>
-                <option value="Haryana">Haryana (06)</option>
-                <option value="Maharashtra">Maharashtra (27)</option>
-              </select>
+                compact
+                options={[
+                  { value: 'Delhi', label: 'Delhi (07)' },
+                  { value: 'Haryana', label: 'Haryana (06)' },
+                  { value: 'Maharashtra', label: 'Maharashtra (27)' },
+                ]}
+              />
             </div>
             <button
               type="submit"
@@ -282,15 +282,16 @@ export default function SettingsView() {
                 className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700/80 rounded-lg p-2 text-slate-900 dark:text-white font-mono"
                 required
               />
-              <select
+              <CustomSelect
                 value={newBranchState}
-                onChange={(e) => setNewBranchState(e.target.value)}
-                className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700/80 rounded-lg p-2 text-slate-900 dark:text-white"
-              >
-                <option value="Delhi">Delhi</option>
-                <option value="Haryana">Haryana</option>
-                <option value="Maharashtra">Maharashtra</option>
-              </select>
+                onChange={setNewBranchState}
+                compact
+                options={[
+                  { value: 'Delhi', label: 'Delhi' },
+                  { value: 'Haryana', label: 'Haryana' },
+                  { value: 'Maharashtra', label: 'Maharashtra' },
+                ]}
+              />
             </div>
             <button
               type="submit"

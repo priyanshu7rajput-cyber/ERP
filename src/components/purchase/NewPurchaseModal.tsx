@@ -5,6 +5,7 @@ import { useERP } from '@/context/ERPContext';
 import { TransactionItem, PurchaseBill } from '@/types/erp';
 import { Plus, Trash2, X, ShoppingBag, Hash } from 'lucide-react';
 import SerialNumberModal from '../inventory/SerialNumberModal';
+import CustomSelect from '../ui/CustomSelect';
 
 interface NewPurchaseModalProps {
   isOpen: boolean;
@@ -186,18 +187,17 @@ export default function NewPurchaseModal({ isOpen, onClose }: NewPurchaseModalPr
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1">
                 Supplier / Vendor
               </label>
-              <select
+              <CustomSelect
                 value={vendorId}
-                onChange={(e) => setVendorId(e.target.value)}
-                className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-[#06204c] dark:text-white focus:outline-none focus:border-indigo-500 font-medium"
-                required
-              >
-                {vendors.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name} ({v.state})
-                  </option>
-                ))}
-              </select>
+                onChange={setVendorId}
+                compact
+                options={vendors.map((v) => ({
+                  value: v.id,
+                  label: v.name,
+                  badge: v.state,
+                  badgeTone: 'blue' as const,
+                }))}
+              />
               {selectedVendor && (
                 <div className="text-[10px] text-slate-500 dark:text-zinc-400 mt-1 flex justify-between font-mono">
                   <span>GST: {selectedVendor.gstin || 'None'}</span>
@@ -281,14 +281,14 @@ export default function NewPurchaseModal({ isOpen, onClose }: NewPurchaseModalPr
                     return (
                       <tr key={idx} className="hover:bg-[#f2f6fc] dark:hover:bg-zinc-800/30">
                         <td className="py-2 px-3">
-                          <select
+                          <CustomSelect
                             value={row.item_id}
-                            onChange={(e) => {
-                              const itm = items.find((i) => i.id === e.target.value);
+                            onChange={(val) => {
+                              const itm = items.find((i) => i.id === val);
                               const updated = [...lineItems];
                               updated[idx] = {
                                 ...updated[idx],
-                                item_id: e.target.value,
+                                item_id: val,
                                 unit_price: itm?.purchase_price || 0,
                                 serial_numbers: [],
                               };
@@ -297,14 +297,15 @@ export default function NewPurchaseModal({ isOpen, onClose }: NewPurchaseModalPr
                                 setSerialModalRowIdx(idx);
                               }
                             }}
-                            className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded px-2 py-1.5 text-xs text-[#06204c] dark:text-white focus:outline-none"
-                          >
-                            {items.map((i) => (
-                              <option key={i.id} value={i.id}>
-                                {i.name} {i.item_type === 'SERIAL' ? '[SERIAL]' : ''} (Cur. Stock: {i.current_stock})
-                              </option>
-                            ))}
-                          </select>
+                            compact
+                            options={items.map((i) => ({
+                              value: i.id,
+                              label: i.name,
+                              sublabel: i.item_type === 'SERIAL' ? `SERIAL • ${i.sku}` : i.sku,
+                              badge: `${i.current_stock} ${i.unit}`,
+                              badgeTone: i.current_stock <= i.reorder_level ? ('amber' as const) : ('slate' as const),
+                            }))}
+                          />
                           {matched?.item_type === 'SERIAL' && (
                             <button
                               type="button"
@@ -411,17 +412,18 @@ export default function NewPurchaseModal({ isOpen, onClose }: NewPurchaseModalPr
                   <label className="block text-[11px] text-slate-500 dark:text-zinc-400 mb-1">
                     Debit from Bank / Cash Account
                   </label>
-                  <select
+                  <CustomSelect
                     value={paymentAccountId}
-                    onChange={(e) => setPaymentAccountId(e.target.value)}
-                    className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-[#06204c] dark:text-white focus:outline-none"
-                  >
-                    {accounts.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name} ({a.type}) - Bal: ₹{a.current_balance}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setPaymentAccountId}
+                    compact
+                    options={accounts.map((a) => ({
+                      value: a.id,
+                      label: a.name,
+                      sublabel: a.type,
+                      badge: `₹${a.current_balance.toLocaleString('en-IN')}`,
+                      badgeTone: 'emerald' as const,
+                    }))}
+                  />
                 </div>
               )}
 

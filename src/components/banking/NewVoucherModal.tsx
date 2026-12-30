@@ -3,7 +3,134 @@
 import React, { useState } from 'react';
 import { useERP } from '@/context/ERPContext';
 import { Voucher, VoucherType } from '@/types/erp';
-import { Landmark, X, ArrowUpRight, ArrowDownLeft, ArrowLeftRight } from 'lucide-react';
+import { Landmark, X, ArrowUpRight, ArrowDownLeft, ArrowLeftRight, ChevronDown, Check } from 'lucide-react';
+
+interface SelectOption {
+  value: string;
+  label: string;
+  badge?: string;
+  badgeTone?: 'emerald' | 'rose' | 'blue' | 'slate';
+  sublabel?: string;
+}
+
+function CustomSelect({
+  value,
+  onChange,
+  options,
+  placeholder = 'Select option',
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  options: SelectOption[];
+  placeholder?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    if (open) document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [open]);
+
+  const selected = options.find((o) => o.value === value);
+
+  const badgeClass = (tone?: SelectOption['badgeTone']) => {
+    if (tone === 'emerald')
+      return 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30';
+    if (tone === 'rose')
+      return 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30';
+    if (tone === 'blue')
+      return 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30';
+    return 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700';
+  };
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className={`w-full flex items-center justify-between gap-2 bg-white dark:bg-zinc-900 border rounded-xl px-3 py-2 text-xs text-left transition-all cursor-pointer ${
+          open
+            ? 'border-indigo-500 ring-2 ring-indigo-500/15'
+            : 'border-[#d6e0ed] dark:border-zinc-700/80 hover:border-slate-300 dark:hover:border-zinc-600'
+        }`}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-semibold text-[#06204c] dark:text-white truncate">
+            {selected?.label || placeholder}
+          </span>
+          {selected?.sublabel && (
+            <span className="text-[10px] font-mono text-slate-400 dark:text-zinc-500 shrink-0">
+              {selected.sublabel}
+            </span>
+          )}
+        </div>
+        <ChevronDown
+          className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150 ${
+            open ? 'rotate-180 text-indigo-500' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute left-0 right-0 mt-1.5 bg-white dark:bg-[#131c2e] border border-[#d6e0ed] dark:border-zinc-700 rounded-xl shadow-[0_14px_38px_-10px_rgba(6,39,87,0.22)] p-1.5 z-50 max-h-56 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+          {options.map((opt) => {
+            const isSelected = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs text-left transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 font-semibold'
+                    : 'text-slate-700 dark:text-zinc-200 hover:bg-slate-50 dark:hover:bg-zinc-800'
+                }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
+                      isSelected
+                        ? 'bg-indigo-600 text-white'
+                        : 'border border-slate-200 dark:border-zinc-700'
+                    }`}
+                  >
+                    {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate">{opt.label}</div>
+                    {opt.sublabel && (
+                      <div className="text-[10px] font-mono text-slate-400 dark:text-zinc-500">
+                        {opt.sublabel}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {opt.badge && (
+                  <span
+                    className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border shrink-0 ${badgeClass(
+                      opt.badgeTone
+                    )}`}
+                  >
+                    {opt.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface NewVoucherModalProps {
   isOpen: boolean;
@@ -72,7 +199,7 @@ export default function NewVoucherModal({ isOpen, onClose, defaultType = 'RECEIP
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/80 p-4 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-white dark:bg-[#0f1423] border border-[#d6e0ed] dark:border-zinc-800 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden my-8">
+      <div className="bg-white dark:bg-[#0f1423] border border-[#d6e0ed] dark:border-zinc-800 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-8">
         {/* Header */}
         <div className="bg-[#f8fafc] dark:bg-zinc-900/90 px-6 py-3.5 border-b border-[#d6e0ed] dark:border-zinc-800 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -171,77 +298,123 @@ export default function NewVoucherModal({ isOpen, onClose, defaultType = 'RECEIP
 
           {/* Account & Party selection */}
           {voucherType === 'CONTRA' ? (
-            <div className="grid grid-cols-2 gap-3.5 bg-[#f8fafc] dark:bg-zinc-900/50 p-3.5 rounded-xl border border-[#d6e0ed] dark:border-zinc-800/80">
+            <div className="space-y-3 bg-[#f8fafc] dark:bg-zinc-900/50 p-4 rounded-xl border border-[#d6e0ed] dark:border-zinc-800/80">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1">
-                  From Account (Source)
-                </label>
-                <select
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[11px] font-semibold text-slate-700 dark:text-zinc-300">
+                    From Account (Source)
+                  </label>
+                  {(() => {
+                    const acc = accounts.find((a) => a.id === accountId);
+                    return acc ? (
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-[#d6e0ed] dark:border-zinc-700 text-slate-700 dark:text-zinc-200">
+                        Bal: ₹{acc.current_balance.toLocaleString('en-IN')}
+                      </span>
+                    ) : null;
+                  })()}
+                </div>
+                <CustomSelect
                   value={accountId}
-                  onChange={(e) => setAccountId(e.target.value)}
-                  className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-[#06204c] dark:text-white"
-                >
-                  {accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name} (Bal: ₹{a.current_balance})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAccountId}
+                  options={accounts.map((a) => ({
+                    value: a.id,
+                    label: a.name,
+                    sublabel: a.type,
+                    badge: `₹${a.current_balance.toLocaleString('en-IN')}`,
+                    badgeTone: 'slate' as const,
+                  }))}
+                />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1">
-                  To Account (Destination)
-                </label>
-                <select
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[11px] font-semibold text-slate-700 dark:text-zinc-300">
+                    To Account (Destination)
+                  </label>
+                  {(() => {
+                    const acc = accounts.find((a) => a.id === toAccountId);
+                    return acc ? (
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-[#d6e0ed] dark:border-zinc-700 text-slate-700 dark:text-zinc-200">
+                        Bal: ₹{acc.current_balance.toLocaleString('en-IN')}
+                      </span>
+                    ) : null;
+                  })()}
+                </div>
+                <CustomSelect
                   value={toAccountId}
-                  onChange={(e) => setToAccountId(e.target.value)}
-                  className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-[#06204c] dark:text-white"
-                >
-                  {accounts
+                  onChange={setToAccountId}
+                  options={accounts
                     .filter((a) => a.id !== accountId)
-                    .map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name} (Bal: ₹{a.current_balance})
-                      </option>
-                    ))}
-                </select>
+                    .map((a) => ({
+                      value: a.id,
+                      label: a.name,
+                      sublabel: a.type,
+                      badge: `₹${a.current_balance.toLocaleString('en-IN')}`,
+                      badgeTone: 'slate' as const,
+                    }))}
+                />
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3.5 bg-[#f8fafc] dark:bg-zinc-900/50 p-3.5 rounded-xl border border-[#d6e0ed] dark:border-zinc-800/80">
+            <div className="space-y-3 bg-[#f8fafc] dark:bg-zinc-900/50 p-4 rounded-xl border border-[#d6e0ed] dark:border-zinc-800/80">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1">
-                  {voucherType === 'RECEIPT' ? 'Deposit To Account' : 'Paid From Account'}
-                </label>
-                <select
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[11px] font-semibold text-slate-700 dark:text-zinc-300">
+                    {voucherType === 'RECEIPT' ? 'Deposit To Account' : 'Paid From Account'}
+                  </label>
+                  {(() => {
+                    const acc = accounts.find((a) => a.id === accountId);
+                    return acc ? (
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
+                        Available: ₹{acc.current_balance.toLocaleString('en-IN')}
+                      </span>
+                    ) : null;
+                  })()}
+                </div>
+                <CustomSelect
                   value={accountId}
-                  onChange={(e) => setAccountId(e.target.value)}
-                  className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-[#06204c] dark:text-white"
-                >
-                  {accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name} ({a.type}) - Bal: ₹{a.current_balance}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setAccountId}
+                  options={accounts.map((a) => ({
+                    value: a.id,
+                    label: a.name,
+                    sublabel: a.type,
+                    badge: `₹${a.current_balance.toLocaleString('en-IN')}`,
+                    badgeTone: 'emerald' as const,
+                  }))}
+                />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1">
-                  {voucherType === 'RECEIPT' ? 'Received From (Customer)' : 'Paid To (Vendor)'}
-                </label>
-                <select
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[11px] font-semibold text-slate-700 dark:text-zinc-300">
+                    {voucherType === 'RECEIPT' ? 'Received From (Customer)' : 'Paid To (Vendor)'}
+                  </label>
+                  {(() => {
+                    const pty = relevantParties.find((p) => p.id === partyId);
+                    return pty ? (
+                      <span
+                        className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${
+                          pty.current_balance < 0
+                            ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300'
+                            : 'bg-blue-50 dark:bg-blue-500/15 border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-blue-300'
+                        }`}
+                      >
+                        Balance: ₹{Math.abs(pty.current_balance).toLocaleString('en-IN')}{' '}
+                        {pty.current_balance < 0 ? 'Cr' : 'Dr'}
+                      </span>
+                    ) : null;
+                  })()}
+                </div>
+                <CustomSelect
                   value={partyId}
-                  onChange={(e) => setPartyId(e.target.value)}
-                  className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-[#06204c] dark:text-white"
-                >
-                  {relevantParties.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} (Bal: ₹{p.current_balance})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setPartyId}
+                  options={relevantParties.map((p) => ({
+                    value: p.id,
+                    label: p.name,
+                    badge: `₹${Math.abs(p.current_balance).toLocaleString('en-IN')} ${p.current_balance < 0 ? 'Cr' : 'Dr'}`,
+                    badgeTone: p.current_balance < 0 ? ('rose' as const) : ('blue' as const),
+                  }))}
+                />
               </div>
             </div>
           )}
@@ -263,16 +436,16 @@ export default function NewVoucherModal({ isOpen, onClose, defaultType = 'RECEIP
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1">Payment Mode</label>
-              <select
+              <CustomSelect
                 value={paymentMode}
-                onChange={(e) => setPaymentMode(e.target.value as any)}
-                className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-[#06204c] dark:text-white"
-              >
-                <option value="UPI">UPI (Immediate Transfer)</option>
-                <option value="NEFT_RTGS">NEFT / RTGS / IMPS</option>
-                <option value="CHEQUE">Bank Cheque</option>
-                <option value="CASH">Cash in Hand</option>
-              </select>
+                onChange={(val) => setPaymentMode(val as any)}
+                options={[
+                  { value: 'UPI', label: 'UPI (Immediate Transfer)' },
+                  { value: 'NEFT_RTGS', label: 'NEFT / RTGS / IMPS' },
+                  { value: 'CHEQUE', label: 'Bank Cheque' },
+                  { value: 'CASH', label: 'Cash in Hand' },
+                ]}
+              />
             </div>
           </div>
 

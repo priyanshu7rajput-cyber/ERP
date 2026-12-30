@@ -3,6 +3,7 @@
 import React, { useState, useRef } from 'react';
 import { useERP } from '@/context/ERPContext';
 import { PurchaseBill, TransactionItem } from '@/types/erp';
+import CustomSelect from '../ui/CustomSelect';
 import {
   ArrowLeft,
   UploadCloud,
@@ -281,17 +282,15 @@ export default function CreatePurchaseInvoiceView({ onBack }: CreatePurchaseInvo
             </label>
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3 pointer-events-none" />
-              <select
+              <CustomSelect
                 value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                className="w-full pl-8 pr-7 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:border-blue-500 shadow-2xs appearance-none cursor-pointer"
-              >
-                {vendorsAndCustomers.map((p) => (
-                  <option key={p.id} value={p.name}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setCustomerName}
+                options={vendorsAndCustomers.map((p) => ({
+                  value: p.name,
+                  label: p.name,
+                  sublabel: p.state,
+                }))}
+              />
               <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-3 pointer-events-none" />
             </div>
           </div>
@@ -359,17 +358,17 @@ export default function CreatePurchaseInvoiceView({ onBack }: CreatePurchaseInvo
             <label className="block text-[11px] font-semibold text-slate-600 mb-1.5">
               Select Products
             </label>
-            <select
+            <CustomSelect
               value={selectedProductId}
-              onChange={(e) => setSelectedProductId(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:border-blue-500 shadow-2xs cursor-pointer"
-            >
-              {items.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.name} (SKU: {i.sku}) - ₹{i.purchase_price}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedProductId}
+              options={items.map((i) => ({
+                value: i.id,
+                label: i.name,
+                sublabel: `SKU: ${i.sku}`,
+                badge: `₹${i.purchase_price.toLocaleString('en-IN')}`,
+                badgeTone: 'slate' as const,
+              }))}
+            />
           </div>
 
           <div className="sm:col-span-3">
@@ -598,15 +597,17 @@ export default function CreatePurchaseInvoiceView({ onBack }: CreatePurchaseInvo
 
             {isTcsApplicable && (
               <div className="flex items-center justify-between gap-2 pl-11">
-                <select
+                <CustomSelect
                   value={tcsType}
-                  onChange={(e) => setTcsType(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none shadow-2xs cursor-pointer flex-1"
-                >
-                  <option>Select</option>
-                  <option>TCS @ 0.1%</option>
-                  <option>TCS @ 1%</option>
-                </select>
+                  onChange={setTcsType}
+                  className="flex-1"
+                  compact
+                  options={[
+                    { value: 'Select', label: 'Select' },
+                    { value: 'TCS @ 0.1%', label: 'TCS @ 0.1%' },
+                    { value: 'TCS @ 1%', label: 'TCS @ 1%' },
+                  ]}
+                />
                 <span className="font-mono text-xs font-medium text-slate-600">
                   -{tcsAmount.toFixed(2)}
                 </span>

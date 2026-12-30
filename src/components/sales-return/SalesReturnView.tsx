@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useERP } from '@/context/ERPContext';
 import { SaleInvoice, SaleReturn } from '@/types/erp';
 import NewSalesReturnModal from './NewSalesReturnModal';
+import CustomSelect from '../ui/CustomSelect';
 import InvoicePrintModal from '../sales/InvoicePrintModal';
 import {
   RotateCcw,
@@ -384,11 +385,16 @@ export default function SalesReturnView() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1">Settlement Mode</label>
-                  <select value={editingReturn.refund_status} onChange={(e) => setEditingReturn({ ...editingReturn, refund_status: e.target.value as any })} className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-[#06204c] dark:text-white">
-                    <option value="CREDITED_TO_ACCOUNT">Credit to Customer Ledger</option>
-                    <option value="CASH_REFUNDED">Cash Refunded</option>
-                    <option value="BANK_REFUNDED">Bank Refunded</option>
-                  </select>
+                  <CustomSelect
+                    value={editingReturn.refund_status}
+                    onChange={(val) => setEditingReturn({ ...editingReturn, refund_status: val as any })}
+                    compact
+                    options={[
+                      { value: 'CREDITED_TO_ACCOUNT', label: 'Credit to Customer Ledger' },
+                      { value: 'CASH_REFUNDED', label: 'Cash Refunded' },
+                      { value: 'BANK_REFUNDED', label: 'Bank Refunded' },
+                    ]}
+                  />
                 </div>
               </div>
               <div>

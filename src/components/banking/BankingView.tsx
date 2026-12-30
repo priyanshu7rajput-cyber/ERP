@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useERP } from '@/context/ERPContext';
 import { VoucherType, BankCashAccount, Voucher } from '@/types/erp';
 import NewVoucherModal from './NewVoucherModal';
+import CustomSelect from '../ui/CustomSelect';
 import {
   Landmark,
   Wallet,
@@ -152,14 +153,14 @@ export default function BankingView() {
           >
             <div>
               <label className="block text-[11px] text-slate-500 font-bold mb-1">Account Type</label>
-              <select
+              <CustomSelect
                 value={newAccType}
-                onChange={(e) => setNewAccType(e.target.value as any)}
-                className="w-full bg-[#f2f6fc] border border-[#d6e0ed] rounded-xl p-2 text-slate-800 font-medium"
-              >
-                <option value="BANK">Bank Current A/c</option>
-                <option value="CASH">Cash Vault</option>
-              </select>
+                onChange={(val) => setNewAccType(val as any)}
+                options={[
+                  { value: 'BANK', label: 'Bank Current A/c' },
+                  { value: 'CASH', label: 'Cash Vault' },
+                ]}
+              />
             </div>
 
             <div>

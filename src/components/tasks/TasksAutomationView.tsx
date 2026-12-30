@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import CustomSelect from '../ui/CustomSelect';
 import {
   Calendar,
   Plus,
@@ -566,18 +567,18 @@ export default function TasksAutomationView() {
                         </div>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <select
+                        <CustomSelect
                           value={task.status}
-                          onChange={(e) =>
-                            handleQuickStatusChange(task.id, e.target.value as TaskStatus)
-                          }
-                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium border cursor-pointer focus:outline-none ${STATUS_STYLES[task.status].pill}`}
-                        >
-                          <option value="TODO">TODO</option>
-                          <option value="Progress">Progress</option>
-                          <option value="On Hold">On Hold</option>
-                          <option value="Done">Done</option>
-                        </select>
+                          onChange={(val) => handleQuickStatusChange(task.id, val as TaskStatus)}
+                          compact
+                          className="w-28"
+                          options={[
+                            { value: 'TODO', label: 'TODO' },
+                            { value: 'Progress', label: 'Progress' },
+                            { value: 'On Hold', label: 'On Hold' },
+                            { value: 'Done', label: 'Done' },
+                          ]}
+                        />
                       </td>
                       <td className="py-3 px-5 whitespace-nowrap">
                         <div className="flex items-center justify-end gap-2.5">
@@ -770,70 +771,6 @@ export default function TasksAutomationView() {
         </div>
       )}
 
-      {/* 4. QUICK START SECTION */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[15px] font-semibold text-[#1f2937]">Quick Start</h2>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => showToast('Showing previous templates')}
-              className="w-7 h-7 rounded-full border border-[#e5e7eb] bg-white hover:bg-[#f3f4f6] flex items-center justify-center text-[#6b7280] cursor-pointer transition-colors"
-              aria-label="Previous templates"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => showToast('Showing more templates')}
-              className="w-7 h-7 rounded-full border border-[#e5e7eb] bg-white hover:bg-[#f3f4f6] flex items-center justify-center text-[#374151] cursor-pointer transition-colors"
-              aria-label="Next templates"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-[#eceef1] bg-[#fafafa] p-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {TEMPLATES.map((tpl) => (
-              <div
-                key={tpl.id}
-                className="bg-white rounded-xl border border-[#e8eaed] p-2.5 flex flex-col justify-between hover:border-[#d1d5db] hover:shadow-sm transition-all"
-              >
-                <div className="relative h-32 rounded-lg bg-[#f9fafb] border border-[#f0f2f5] flex items-center justify-center overflow-hidden mb-3">
-                  <div className="absolute inset-x-0 top-1/2 h-px bg-[#eceef1]" />
-                  <div className="relative z-10">{tpl.illustration}</div>
-                </div>
-
-                <div className="px-1 space-y-1 mb-3">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${tpl.badgeColor}`}
-                    >
-                      {tpl.icon}
-                    </span>
-                    <h3 className="text-xs font-semibold text-[#1f2937] truncate">
-                      {tpl.title}
-                    </h3>
-                  </div>
-                  <p className="text-[11px] text-[#6b7280] leading-snug line-clamp-1">
-                    {tpl.description}
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => handleUseTemplate(tpl)}
-                  className="w-full py-2 rounded-lg bg-white hover:bg-[#f9fafb] border border-[#e5e7eb] text-[11px] font-medium text-[#374151] transition-colors cursor-pointer"
-                >
-                  Use this Template
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
       {/* Create / Edit Todo Task Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
@@ -888,28 +825,30 @@ export default function TasksAutomationView() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium text-[#374151] mb-1">Priority</label>
-                  <select
+                  <CustomSelect
                     value={formPriority}
-                    onChange={(e) => setFormPriority(e.target.value as TaskPriority)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#d1d5db] text-[#1f2937] bg-white focus:outline-none focus:border-[#1f2937]"
-                  >
-                    <option value="Low">Low</option>
-                    <option value="Medium">Medium</option>
-                    <option value="High">High</option>
-                  </select>
+                    onChange={(val) => setFormPriority(val as TaskPriority)}
+                    compact
+                    options={[
+                      { value: 'Low', label: 'Low' },
+                      { value: 'Medium', label: 'Medium' },
+                      { value: 'High', label: 'High' },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="block font-medium text-[#374151] mb-1">Status</label>
-                  <select
+                  <CustomSelect
                     value={formStatus}
-                    onChange={(e) => setFormStatus(e.target.value as TaskStatus)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#d1d5db] text-[#1f2937] bg-white focus:outline-none focus:border-[#1f2937]"
-                  >
-                    <option value="TODO">TODO</option>
-                    <option value="Progress">Progress</option>
-                    <option value="On Hold">On Hold</option>
-                    <option value="Done">Done</option>
-                  </select>
+                    onChange={(val) => setFormStatus(val as TaskStatus)}
+                    compact
+                    options={[
+                      { value: 'TODO', label: 'TODO' },
+                      { value: 'Progress', label: 'Progress' },
+                      { value: 'On Hold', label: 'On Hold' },
+                      { value: 'Done', label: 'Done' },
+                    ]}
+                  />
                 </div>
               </div>
 

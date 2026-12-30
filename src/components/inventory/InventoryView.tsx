@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useERP } from '@/context/ERPContext';
 import { Item } from '@/types/erp';
 import { Boxes, Plus, Search, AlertTriangle, X, Edit2, CheckCircle2, Trash2, Tag, Layers, Bookmark } from 'lucide-react';
+import CustomSelect from '../ui/CustomSelect';
 
 type InventorySection = 'products' | 'categories' | 'brands' | 'series';
 
@@ -389,42 +390,59 @@ export default function InventoryView() {
                 No {activeSection} created yet. Click <strong>+ Add New {singular}</strong> to create one.
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                {list.map((entry) => {
-                  const count = getCount(entry);
-                  return (
-                    <div
-                      key={entry}
-                      onClick={() => {
-                        if (activeSection === 'categories') setSelectedCategory(entry);
-                        else if (activeSection === 'brands') setSelectedBrand(entry);
-                        else setSelectedSeries(entry);
-                        setActiveSection('products');
-                      }}
-                      className="group p-3.5 rounded-xl bg-slate-50 dark:bg-zinc-900/60 hover:bg-indigo-50/70 dark:hover:bg-indigo-500/10 border border-slate-200 dark:border-zinc-800 hover:border-indigo-300 dark:hover:border-indigo-500/40 transition-all cursor-pointer flex items-center justify-between gap-2"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#06204c] dark:text-zinc-100 truncate">
-                          {entry}
-                        </div>
-                        <div className="text-[10px] font-mono text-slate-400 dark:text-zinc-500 mt-0.5">
-                          {count} Product{count === 1 ? '' : 's'}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteMaster(activeSection, entry);
-                        }}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 opacity-70 group-hover:opacity-100 transition-all cursor-pointer shrink-0"
-                        title={`Delete ${singular}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  );
-                })}
+              <div className="overflow-x-auto rounded-xl border border-[#d6e0ed] dark:border-zinc-800/90">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#f8fafc] dark:bg-zinc-900/60 text-slate-500 dark:text-zinc-400 text-[10px] font-mono uppercase tracking-wider border-b border-[#d6e0ed] dark:border-zinc-800/80">
+                    <tr>
+                      <th className="py-3 px-4 font-semibold w-12">#</th>
+                      <th className="py-3 px-4 font-semibold">{singular} Name</th>
+                      <th className="py-3 px-4 font-semibold text-center w-36">Products</th>
+                      <th className="py-3 px-4 font-semibold text-right w-24">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-zinc-800/60 text-slate-700 dark:text-zinc-300">
+                    {list.map((entry, idx) => {
+                      const count = getCount(entry);
+                      return (
+                        <tr
+                          key={entry}
+                          onClick={() => {
+                            if (activeSection === 'categories') setSelectedCategory(entry);
+                            else if (activeSection === 'brands') setSelectedBrand(entry);
+                            else setSelectedSeries(entry);
+                            setActiveSection('products');
+                          }}
+                          className="hover:bg-[#f2f6fc] dark:hover:bg-zinc-800/30 transition-colors cursor-pointer"
+                        >
+                          <td className="py-3 px-4 font-mono text-slate-400 dark:text-zinc-500">
+                            {idx + 1}
+                          </td>
+                          <td className="py-3 px-4 font-semibold text-[#06204c] dark:text-zinc-100">
+                            {entry}
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            <span className="font-mono text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">
+                              {count} Product{count === 1 ? '' : 's'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteMaster(activeSection, entry);
+                              }}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 transition-colors cursor-pointer"
+                              title={`Delete ${singular}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
@@ -745,31 +763,33 @@ export default function InventoryView() {
                 </div>
                 <div>
                   <label className="block text-slate-600 dark:text-zinc-400 mb-1 font-semibold">Base Unit</label>
-                  <select
+                  <CustomSelect
                     value={unit}
-                    onChange={(e) => setUnit(e.target.value)}
-                    className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700/80 rounded-lg p-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
-                  >
-                    <option value="PCS">PCS</option>
-                    <option value="BOX">BOX</option>
-                    <option value="KG">KG</option>
-                    <option value="LTR">LTR</option>
-                    <option value="MTR">MTR</option>
-                  </select>
+                    onChange={setUnit}
+                    compact
+                    options={[
+                      { value: 'PCS', label: 'PCS' },
+                      { value: 'BOX', label: 'BOX' },
+                      { value: 'KG', label: 'KG' },
+                      { value: 'LTR', label: 'LTR' },
+                      { value: 'MTR', label: 'MTR' },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="block text-slate-600 dark:text-zinc-400 mb-1 font-semibold">GST Rate (%)</label>
-                  <select
-                    value={gstRate}
-                    onChange={(e) => setGstRate(Number(e.target.value))}
-                    className="w-full bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700/80 rounded-lg p-2 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
-                  >
-                    <option value={0}>0% (Exempt)</option>
-                    <option value={5}>5%</option>
-                    <option value={12}>12%</option>
-                    <option value={18}>18%</option>
-                    <option value={28}>28%</option>
-                  </select>
+                  <CustomSelect
+                    value={String(gstRate)}
+                    onChange={(val) => setGstRate(Number(val))}
+                    compact
+                    options={[
+                      { value: '0', label: '0% (Exempt)' },
+                      { value: '5', label: '5%' },
+                      { value: '12', label: '12%' },
+                      { value: '18', label: '18%' },
+                      { value: '28', label: '28%' },
+                    ]}
+                  />
                 </div>
               </div>
 

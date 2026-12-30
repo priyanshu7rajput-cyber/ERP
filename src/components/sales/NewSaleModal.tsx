@@ -5,6 +5,7 @@ import { useERP } from '@/context/ERPContext';
 import { TransactionItem, SaleInvoice } from '@/types/erp';
 import { Plus, Trash2, X, Calculator, IndianRupee, Store, Building2, Check, Hash } from 'lucide-react';
 import SerialNumberModal from '../inventory/SerialNumberModal';
+import CustomSelect from '../ui/CustomSelect';
 
 interface NewSaleModalProps {
   isOpen: boolean;
@@ -233,18 +234,18 @@ export default function NewSaleModal({ isOpen, onClose, onSuccess }: NewSaleModa
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1">
                 Buyer / Customer
               </label>
-              <select
+              <CustomSelect
                 value={customerId}
-                onChange={(e) => setCustomerId(e.target.value)}
-                className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-[#06204c] dark:text-white focus:outline-none focus:border-indigo-500 font-medium"
-                required
-              >
-                {customers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} {c.gstin ? `(${c.gstin.slice(0, 4)}...)` : ''} - {c.state}
-                  </option>
-                ))}
-              </select>
+                onChange={setCustomerId}
+                compact
+                options={customers.map((c) => ({
+                  value: c.id,
+                  label: c.name,
+                  sublabel: c.gstin ? `${c.gstin.slice(0, 8)}...` : 'Consumer',
+                  badge: c.state,
+                  badgeTone: 'blue' as const,
+                }))}
+              />
               {selectedCustomer && (
                 <div className="text-[10px] text-slate-500 dark:text-zinc-400 mt-1 flex justify-between font-mono">
                   <span>GST: {selectedCustomer.gstin || 'Unregistered'}</span>
@@ -329,18 +330,18 @@ export default function NewSaleModal({ isOpen, onClose, onSuccess }: NewSaleModa
                     return (
                       <tr key={idx} className="hover:bg-[#f2f6fc] dark:hover:bg-zinc-800/30">
                         <td className="py-2 px-3">
-                          <select
+                          <CustomSelect
                             value={row.item_id}
-                            onChange={(e) => handleItemSelect(idx, e.target.value)}
-                            className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded px-2 py-1.5 text-xs text-[#06204c] dark:text-white focus:outline-none"
-                            required
-                          >
-                            {items.map((i) => (
-                              <option key={i.id} value={i.id}>
-                                {i.name} {i.item_type === 'SERIAL' ? '[SERIAL]' : ''} (Stock: {i.current_stock} {i.unit})
-                              </option>
-                            ))}
-                          </select>
+                            onChange={(val) => handleItemSelect(idx, val)}
+                            compact
+                            options={items.map((i) => ({
+                              value: i.id,
+                              label: i.name,
+                              sublabel: i.item_type === 'SERIAL' ? `SERIAL • ${i.sku}` : i.sku,
+                              badge: `${i.current_stock} ${i.unit}`,
+                              badgeTone: i.current_stock <= i.reorder_level ? ('amber' as const) : ('slate' as const),
+                            }))}
+                          />
                           {matched?.item_type === 'SERIAL' && (
                             <button
                               type="button"
@@ -454,17 +455,18 @@ export default function NewSaleModal({ isOpen, onClose, onSuccess }: NewSaleModa
                   <label className="block text-[11px] text-slate-500 dark:text-zinc-400 mb-1">
                     Deposit to Account
                   </label>
-                  <select
+                  <CustomSelect
                     value={paymentAccountId}
-                    onChange={(e) => setPaymentAccountId(e.target.value)}
-                    className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-[#06204c] dark:text-white focus:outline-none"
-                  >
-                    {accounts.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name} ({a.type}) - Bal: ₹{a.current_balance}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setPaymentAccountId}
+                    compact
+                    options={accounts.map((a) => ({
+                      value: a.id,
+                      label: a.name,
+                      sublabel: a.type,
+                      badge: `₹${a.current_balance.toLocaleString('en-IN')}`,
+                      badgeTone: 'emerald' as const,
+                    }))}
+                  />
                 </div>
               )}
 

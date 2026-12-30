@@ -16,6 +16,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useERP } from '@/context/ERPContext';
+import CustomSelect from '../ui/CustomSelect';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -35,6 +36,9 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const [customHex, setCustomHex] = useState<string>('#4146F8');
   const [showAnimations, setShowAnimations] = useState<boolean>(true);
   const [tableView, setTableView] = useState<'standard' | 'compact'>('compact');
+  const [displayLang, setDisplayLang] = useState('en-IN');
+  const [currencyFormat, setCurrencyFormat] = useState('INR');
+  const [dateFormat, setDateFormat] = useState('DD/MM/YYYY');
 
   useEffect(() => {
     const saved = localStorage.getItem('erp_theme');
@@ -531,18 +535,26 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               <div className="space-y-3 max-w-md text-xs">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Display Language</label>
-                  <select className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-medium">
-                    <option>English (India) - en-IN</option>
-                    <option>Hindi (हिन्दी) - hi-IN</option>
-                    <option>English (US) - en-US</option>
-                  </select>
+                  <CustomSelect
+                    value={displayLang}
+                    onChange={setDisplayLang}
+                    options={[
+                      { value: 'en-IN', label: 'English (India) - en-IN' },
+                      { value: 'hi-IN', label: 'Hindi (हिन्दी) - hi-IN' },
+                      { value: 'en-US', label: 'English (US) - en-US' },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Currency Format</label>
-                  <select className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-medium">
-                    <option>Indian Rupee (₹ Lakhs & Crores)</option>
-                    <option>US Dollar ($ Millions)</option>
-                  </select>
+                  <CustomSelect
+                    value={currencyFormat}
+                    onChange={setCurrencyFormat}
+                    options={[
+                      { value: 'INR', label: 'Indian Rupee (₹ Lakhs & Crores)' },
+                      { value: 'USD', label: 'US Dollar ($ Millions)' },
+                    ]}
+                  />
                 </div>
               </div>
             </div>
@@ -564,10 +576,14 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Date Format</label>
-                  <select className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-medium">
-                    <option>DD/MM/YYYY (e.g. 22/11/2026)</option>
-                    <option>YYYY-MM-DD (e.g. 2026-11-22)</option>
-                  </select>
+                  <CustomSelect
+                    value={dateFormat}
+                    onChange={setDateFormat}
+                    options={[
+                      { value: 'DD/MM/YYYY', label: 'DD/MM/YYYY (e.g. 22/11/2026)' },
+                      { value: 'YYYY-MM-DD', label: 'YYYY-MM-DD (e.g. 2026-11-22)' },
+                    ]}
+                  />
                 </div>
               </div>
             </div>

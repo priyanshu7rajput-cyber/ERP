@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useERP } from '@/context/ERPContext';
 import { PurchaseReturn, SaleInvoice } from '@/types/erp';
 import NewPurchaseReturnModal from './NewPurchaseReturnModal';
+import CustomSelect from '../ui/CustomSelect';
 import InvoicePrintModal from '../sales/InvoicePrintModal';
 import {
   Undo2,
@@ -383,11 +384,16 @@ export default function PurchaseReturnView() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1">Settlement</label>
-                  <select value={editingReturn.adjustment_status} onChange={(e) => setEditingReturn({ ...editingReturn, adjustment_status: e.target.value as any })} className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-[#06204c] dark:text-white">
-                    <option value="DEBITED_TO_ACCOUNT">Debited to Vendor Ledger</option>
-                    <option value="CASH_RECEIVED">Cash Refund Received</option>
-                    <option value="BANK_RECEIVED">Bank Refund Received</option>
-                  </select>
+                  <CustomSelect
+                    value={editingReturn.adjustment_status}
+                    onChange={(val) => setEditingReturn({ ...editingReturn, adjustment_status: val as any })}
+                    compact
+                    options={[
+                      { value: 'DEBITED_TO_ACCOUNT', label: 'Debited to Vendor Ledger' },
+                      { value: 'CASH_RECEIVED', label: 'Cash Refund Received' },
+                      { value: 'BANK_RECEIVED', label: 'Bank Refund Received' },
+                    ]}
+                  />
                 </div>
               </div>
               <div>

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useERP } from '@/context/ERPContext';
 import { SaleReturn, TransactionItem } from '@/types/erp';
 import { RotateCcw, X, Plus, Trash2 } from 'lucide-react';
+import CustomSelect from '../ui/CustomSelect';
 
 interface NewSalesReturnModalProps {
   isOpen: boolean;
@@ -130,18 +131,16 @@ export default function NewSalesReturnModal({ isOpen, onClose }: NewSalesReturnM
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 bg-[#f8fafc] dark:bg-zinc-900/50 p-3.5 rounded-xl border border-[#d6e0ed] dark:border-zinc-800/80">
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1">Customer</label>
-              <select
+              <CustomSelect
                 value={customerId}
-                onChange={(e) => setCustomerId(e.target.value)}
-                className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-[#06204c] dark:text-white"
-                required
-              >
-                {customers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setCustomerId}
+                compact
+                options={customers.map((c) => ({
+                  value: c.id,
+                  label: c.name,
+                  sublabel: c.state,
+                }))}
+              />
             </div>
 
             <div>
@@ -183,15 +182,16 @@ export default function NewSalesReturnModal({ isOpen, onClose }: NewSalesReturnM
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1">Settlement Method</label>
-              <select
+              <CustomSelect
                 value={refundStatus}
-                onChange={(e) => setRefundStatus(e.target.value as any)}
-                className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-xs text-[#06204c] dark:text-white"
-              >
-                <option value="CREDITED_TO_ACCOUNT">Credit to Customer Ledger (Deduct Balance)</option>
-                <option value="CASH_REFUNDED">Instant Cash Payout</option>
-                <option value="BANK_REFUNDED">Bank Account Payout</option>
-              </select>
+                onChange={(val) => setRefundStatus(val as any)}
+                compact
+                options={[
+                  { value: 'CREDITED_TO_ACCOUNT', label: 'Credit to Customer Ledger (Deduct Balance)' },
+                  { value: 'CASH_REFUNDED', label: 'Instant Cash Payout' },
+                  { value: 'BANK_REFUNDED', label: 'Bank Account Payout' },
+                ]}
+              />
             </div>
           </div>
 
@@ -227,26 +227,26 @@ export default function NewSalesReturnModal({ isOpen, onClose }: NewSalesReturnM
                     return (
                       <tr key={idx}>
                         <td className="py-2 px-3">
-                          <select
+                          <CustomSelect
                             value={row.item_id}
-                            onChange={(e) => {
-                              const itm = items.find((i) => i.id === e.target.value);
+                            onChange={(val) => {
+                              const itm = items.find((i) => i.id === val);
                               const updated = [...lineItems];
                               updated[idx] = {
                                 ...updated[idx],
-                                item_id: e.target.value,
+                                item_id: val,
                                 unit_price: itm?.selling_price || 0,
                               };
                               setLineItems(updated);
                             }}
-                            className="w-full bg-white dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-700/80 rounded px-2 py-1.5 text-xs text-[#06204c] dark:text-white"
-                          >
-                            {items.map((i) => (
-                              <option key={i.id} value={i.id}>
-                                {i.name} (Current Stock: {i.current_stock})
-                              </option>
-                            ))}
-                          </select>
+                            compact
+                            options={items.map((i) => ({
+                              value: i.id,
+                              label: i.name,
+                              badge: `${i.current_stock} ${i.unit}`,
+                              badgeTone: 'slate' as const,
+                            }))}
+                          />
                         </td>
                         <td className="py-2 px-3 text-center">
                           <input
