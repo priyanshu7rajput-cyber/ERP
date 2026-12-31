@@ -609,7 +609,7 @@ export default function TasksAutomationView() {
 
           {/* Bottom tick-mark ruler strip */}
           <div
-            className="h-3.5 w-full border-t border-[#efefef] bg-white"
+            className="h-3.5 w-full border-t border-[#efefef] dark:border-zinc-800 bg-white dark:bg-[#131c2e] dark:opacity-35"
             style={{
               backgroundImage:
                 'repeating-linear-gradient(to right, #e5e7eb 0px, #e5e7eb 1px, transparent 1px, transparent 6px)',
@@ -620,10 +620,10 @@ export default function TasksAutomationView() {
           />
         </div>
       ) : (
-        <div className="rounded-2xl border border-[#eceef1] bg-[#fafafa] overflow-hidden shadow-[inset_0_0_0_1px_rgba(255,255,255,0.6)]">
+        <div className="rounded-2xl border border-[#eceef1] dark:border-zinc-800 bg-[#fafafa] dark:bg-[#131c2e] overflow-hidden shadow-[inset_0_0_0_1px_rgba(255,255,255,0.6)] dark:shadow-none">
           {/* Top tick-mark ruler strip */}
           <div
-            className="h-3.5 w-full border-b border-[#efefef] bg-white"
+            className="h-3.5 w-full border-b border-[#efefef] dark:border-zinc-800 bg-white dark:bg-[#131c2e] dark:opacity-35"
             style={{
               backgroundImage:
                 'repeating-linear-gradient(to right, #e5e7eb 0px, #e5e7eb 1px, transparent 1px, transparent 6px)',
@@ -634,7 +634,7 @@ export default function TasksAutomationView() {
           />
 
           {/* Hub Canvas */}
-          <div className="relative h-[300px] sm:h-[340px] w-full flex items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_center,#f3f4f6_0%,#fbfbfc_68%,#ffffff_100%)]">
+          <div className="relative h-[300px] sm:h-[340px] w-full flex items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_center,#f3f4f6_0%,#fbfbfc_68%,#ffffff_100%)] dark:bg-[radial-gradient(circle_at_center,#1e293b_0%,#131c2e_68%,#0f172a_100%)]">
             <svg
               viewBox="0 0 800 320"
               className="w-full h-full max-w-[760px]"

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { ChevronDown, ChevronRight, MoreHorizontal } from 'lucide-react';
 import { useERP } from '@/context/ERPContext';
 import WorldMap from './WorldMap';
@@ -33,11 +33,16 @@ export default function DashboardView() {
   const { financialSummary, sales, purchases, activeCompany } = useERP();
   const [period, setPeriod] = useState<'This year' | 'Last year'>('This year');
   const [hoveredMonthIdx, setHoveredMonthIdx] = useState<number | null>(null);
+  const [currentYear, setCurrentYear] = useState<number>(2026);
+  const [currentMonth, setCurrentMonth] = useState<number>(0);
 
-  const targetYear = useMemo(() => {
-    const nowYear = new Date().getFullYear();
-    return period === 'This year' ? nowYear : nowYear - 1;
-  }, [period]);
+  useEffect(() => {
+    const now = new Date();
+    setCurrentYear(now.getFullYear());
+    setCurrentMonth(now.getMonth());
+  }, []);
+
+  const targetYear = period === 'This year' ? currentYear : currentYear - 1;
 
   // Aggregate REAL monthly Sales & Purchase data for all 12 months
   const monthlyData = useMemo(() => {
@@ -79,8 +84,8 @@ export default function DashboardView() {
     for (let i = 11; i >= 0; i--) {
       if (monthlyData[i].sales > 0 || monthlyData[i].purchase > 0) return i;
     }
-    return new Date().getMonth();
-  }, [hoveredMonthIdx, monthlyData]);
+    return currentMonth;
+  }, [hoveredMonthIdx, monthlyData, currentMonth]);
 
   // Chart geometry
   const chartW = 600;

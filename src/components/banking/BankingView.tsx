@@ -20,33 +20,64 @@ import {
 } from 'lucide-react';
 
 export default function BankingView() {
-  const { accounts, vouchers, activeCompany, addAccount, updateVoucher, deleteVoucher } = useERP();
+  const {
+    daybooks,
+    vouchers,
+    activeCompany,
+    addDaybook,
+    updateDaybook,
+    updateVoucher,
+    deleteVoucher,
+  } = useERP();
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
+  const [selectedDaybookId, setSelectedDaybookId] = useState<string | null>(null);
   const [isVoucherModalOpen, setIsVoucherModalOpen] = useState(false);
   const [defaultVoucherType, setDefaultVoucherType] = useState<VoucherType>('RECEIPT');
   const [editingVoucher, setEditingVoucher] = useState<Voucher | null>(null);
   const [deletingVoucher, setDeletingVoucher] = useState<Voucher | null>(null);
 
-  // New Account state
+  // Add / Edit Daybook state
   const [isAddAccountOpen, setIsAddAccountOpen] = useState(false);
   const [newAccName, setNewAccName] = useState('');
   const [newAccType, setNewAccType] = useState<'CASH' | 'BANK'>('BANK');
-  const [newBankName, setNewBankName] = useState('');
-  const [newAccNumber, setNewAccNumber] = useState('');
-  const [newIfsc, setNewIfsc] = useState('');
-  const [newOpeningBal, setNewOpeningBal] = useState(0);
+  const [newDaybookCode, setNewDaybookCode] = useState('');
+  const [editingDaybookId, setEditingDaybookId] = useState<string | null>(null);
+  const [editingDaybookName, setEditingDaybookName] = useState('');
+
+  const bankingDaybooks = daybooks.filter(
+    (d) => d.company_id === activeCompany.id && (d.type === 'CASH' || d.type === 'BANK')
+  );
+
+  const getDaybookBalance = (dbId: string) =>
+    vouchers
+      .filter((v) => v.company_id === activeCompany.id)
+      .reduce((sum, v) => {
+        if (v.voucher_type === 'RECEIPT' && v.daybook_id === dbId) return sum + v.amount;
+        if (v.voucher_type === 'PAYMENT' && v.daybook_id === dbId) return sum - v.amount;
+        if (v.voucher_type === 'CONTRA') {
+          if (v.to_account_id === dbId) return sum + v.amount;
+          if (v.daybook_id === dbId || v.account_id === dbId) return sum - v.amount;
+        }
+        return sum;
+      }, 0);
 
   const filteredVouchers = vouchers
     .filter((v) => v.company_id === activeCompany.id)
     .filter((v) => {
+      const matchesDaybook =
+        !selectedDaybookId ||
+        v.daybook_id === selectedDaybookId ||
+        v.account_id === selectedDaybookId ||
+        v.to_account_id === selectedDaybookId;
       const matchesSearch =
         v.voucher_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
         (v.party_name && v.party_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (v.reference_no && v.reference_no.toLowerCase().includes(searchTerm.toLowerCase())) ||
+        (v.daybook_name && v.daybook_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
         v.account_name.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesType = typeFilter === 'ALL' || v.voucher_type === typeFilter;
-      return matchesSearch && matchesType;
+      return matchesDaybook && matchesSearch && matchesType;
     });
 
   const handleOpenVoucher = (type: VoucherType) => {
@@ -56,25 +87,18 @@ export default function BankingView() {
 
   const handleCreateAccount = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newAccName) return;
+    if (!newAccName.trim()) return;
 
-    addAccount({
+    addDaybook({
       company_id: activeCompany.id,
-      name: newAccName,
+      name: newAccName.trim(),
       type: newAccType,
-      bank_name: newAccType === 'BANK' ? newBankName : undefined,
-      account_number: newAccType === 'BANK' ? newAccNumber : undefined,
-      ifsc_code: newAccType === 'BANK' ? newIfsc : undefined,
-      current_balance: Number(newOpeningBal) || 0,
-      is_default: false,
+      code: newDaybookCode.trim().toUpperCase() || undefined,
     });
 
     setIsAddAccountOpen(false);
     setNewAccName('');
-    setNewBankName('');
-    setNewAccNumber('');
-    setNewIfsc('');
-    setNewOpeningBal(0);
+    setNewDaybookCode('');
   };
 
   const formatINR = (val: number) => {
@@ -131,43 +155,54 @@ export default function BankingView() {
         </div>
       </div>
 
-      {/* Account Cards */}
+      {/* Cash & Bank Daybooks */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">
-            Active Liquidity Accounts ({accounts.length})
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">
+              Active Cash &amp; Bank Daybooks ({bankingDaybooks.length})
+            </span>
+            {selectedDaybookId && (
+              <button
+                type="button"
+                onClick={() => setSelectedDaybookId(null)}
+                className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer"
+              >
+                Show All
+              </button>
+            )}
+          </div>
           <button
             onClick={() => setIsAddAccountOpen(!isAddAccountOpen)}
             className="text-xs text-blue-600 hover:text-blue-700 font-bold flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>{isAddAccountOpen ? 'Close Form' : 'Add New Account'}</span>
+            <span>{isAddAccountOpen ? 'Close Form' : 'Add New Daybook'}</span>
           </button>
         </div>
 
         {isAddAccountOpen && (
           <form
             onSubmit={handleCreateAccount}
-            className="bg-white border border-[#d6e0ed] p-5 rounded-3xl grid grid-cols-1 sm:grid-cols-3 md:grid-cols-6 gap-3 text-xs shadow-sm"
+            className="bg-white border border-[#d6e0ed] p-5 rounded-3xl grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs shadow-sm"
           >
             <div>
-              <label className="block text-[11px] text-slate-500 font-bold mb-1">Account Type</label>
+              <label className="block text-[11px] text-slate-500 font-bold mb-1">Daybook Type</label>
               <CustomSelect
                 value={newAccType}
-                onChange={(val) => setNewAccType(val as any)}
+                onChange={(val) => setNewAccType(val as 'CASH' | 'BANK')}
                 options={[
-                  { value: 'BANK', label: 'Bank Current A/c' },
-                  { value: 'CASH', label: 'Cash Vault' },
+                  { value: 'BANK', label: 'Bank Daybook' },
+                  { value: 'CASH', label: 'Cash Daybook' },
                 ]}
               />
             </div>
 
-            <div>
-              <label className="block text-[11px] text-slate-500 font-bold mb-1">Account Name</label>
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] text-slate-500 font-bold mb-1">Daybook / Bank Name *</label>
               <input
                 type="text"
-                placeholder="e.g. ICICI Bank"
+                placeholder="e.g. HDFC Bank Book, ICICI Current Book"
                 value={newAccName}
                 onChange={(e) => setNewAccName(e.target.value)}
                 className="w-full bg-[#f2f6fc] border border-[#d6e0ed] rounded-xl p-2 text-slate-800"
@@ -175,107 +210,139 @@ export default function BankingView() {
               />
             </div>
 
-            {newAccType === 'BANK' && (
-              <>
-                <div>
-                  <label className="block text-[11px] text-slate-500 font-bold mb-1">Bank Name</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. ICICI Bank"
-                    value={newBankName}
-                    onChange={(e) => setNewBankName(e.target.value)}
-                    className="w-full bg-[#f2f6fc] border border-[#d6e0ed] rounded-xl p-2 text-slate-800"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] text-slate-500 font-bold mb-1">A/c Number</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. 00120500..."
-                    value={newAccNumber}
-                    onChange={(e) => setNewAccNumber(e.target.value)}
-                    className="w-full bg-[#f2f6fc] border border-[#d6e0ed] rounded-xl p-2 text-slate-800 font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] text-slate-500 font-bold mb-1">IFSC Code</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. ICIC0000012"
-                    value={newIfsc}
-                    onChange={(e) => setNewIfsc(e.target.value)}
-                    className="w-full bg-[#f2f6fc] border border-[#d6e0ed] rounded-xl p-2 text-slate-800 font-mono"
-                  />
-                </div>
-              </>
-            )}
-
             <div>
-              <label className="block text-[11px] text-slate-500 font-bold mb-1">Opening Balance (₹)</label>
+              <label className="block text-[11px] text-slate-500 font-bold mb-1">Code (Optional)</label>
               <input
-                type="number"
-                value={newOpeningBal}
-                onChange={(e) => setNewOpeningBal(Number(e.target.value))}
+                type="text"
+                placeholder="e.g. BNK-HDFC"
+                value={newDaybookCode}
+                onChange={(e) => setNewDaybookCode(e.target.value)}
                 className="w-full bg-[#f2f6fc] border border-[#d6e0ed] rounded-xl p-2 text-slate-800 font-mono"
               />
             </div>
 
-            <div className="sm:col-span-3 md:col-span-6 flex justify-end">
+            <div className="sm:col-span-4 flex justify-end">
               <button
                 type="submit"
-                className="px-4 py-1.5 bg-[#0a2046] hover:bg-blue-900 text-white font-bold rounded-xl text-xs"
+                className="px-4 py-1.5 bg-[#0a2046] hover:bg-blue-900 text-white font-bold rounded-xl text-xs cursor-pointer"
               >
-                Save Account
+                Save Daybook
               </button>
             </div>
           </form>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-          {accounts
-            .filter((a) => a.company_id === activeCompany.id)
-            .map((acc) => (
+          {bankingDaybooks.map((db) => {
+            const isSelected = selectedDaybookId === db.id;
+            const netBal = getDaybookBalance(db.id);
+            const txCount = vouchers.filter(
+              (v) =>
+                v.company_id === activeCompany.id &&
+                (v.daybook_id === db.id || v.account_id === db.id || v.to_account_id === db.id)
+            ).length;
+            const isEditingThis = editingDaybookId === db.id;
+
+            return (
               <div
-                key={acc.id}
-                className="rounded-3xl bg-white border border-[#d6e0ed] p-5 shadow-[0_4px_25px_rgba(6,39,87,0.05)] hover:border-blue-300 transition-all"
+                key={db.id}
+                onClick={() => {
+                  if (!isEditingThis) {
+                    setSelectedDaybookId(isSelected ? null : db.id);
+                  }
+                }}
+                className={`rounded-3xl bg-white border p-5 shadow-[0_4px_25px_rgba(6,39,87,0.05)] transition-all cursor-pointer ${
+                  isSelected
+                    ? 'border-blue-500 ring-2 ring-blue-500/20'
+                    : 'border-[#d6e0ed] hover:border-blue-300'
+                }`}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
                     <div
-                      className={`h-9 w-9 rounded-2xl flex items-center justify-center text-xs font-bold ${
-                        acc.type === 'CASH'
+                      className={`h-9 w-9 rounded-2xl flex items-center justify-center text-xs font-bold shrink-0 ${
+                        db.type === 'CASH'
                           ? 'bg-amber-50 text-amber-600 border border-amber-200'
                           : 'bg-blue-50 text-blue-600 border border-blue-200'
                       }`}
                     >
-                      {acc.type === 'CASH' ? <Wallet className="w-4 h-4" /> : <CreditCard className="w-4 h-4" />}
+                      {db.type === 'CASH' ? <Wallet className="w-4 h-4" /> : <CreditCard className="w-4 h-4" />}
                     </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-[#06204c]">{acc.name}</h4>
-                      <p className="text-[10px] text-slate-400 font-mono">
-                        {acc.type === 'BANK'
-                          ? `${acc.bank_name || ''} •••• ${acc.account_number?.slice(-4) || '9921'}`
-                          : 'Counter Cash Vault'}
-                      </p>
+                    <div className="min-w-0 flex-1">
+                      {isEditingThis ? (
+                        <div
+                          className="flex items-center gap-1.5"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <input
+                            type="text"
+                            value={editingDaybookName}
+                            onChange={(e) => setEditingDaybookName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && editingDaybookName.trim()) {
+                                updateDaybook(db.id, { name: editingDaybookName.trim() });
+                                setEditingDaybookId(null);
+                              } else if (e.key === 'Escape') {
+                                setEditingDaybookId(null);
+                              }
+                            }}
+                            className="w-full px-2 py-1 text-xs font-bold rounded-lg border border-blue-400 bg-white text-[#06204c] focus:outline-none"
+                            autoFocus
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (editingDaybookName.trim()) {
+                                updateDaybook(db.id, { name: editingDaybookName.trim() });
+                              }
+                              setEditingDaybookId(null);
+                            }}
+                            className="px-2 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold cursor-pointer"
+                          >
+                            Save
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <h4 className="text-xs font-bold text-[#06204c] truncate">{db.name}</h4>
+                          <p className="text-[10px] text-slate-400 font-mono">
+                            {db.type} DAYBOOK {db.code ? `• ${db.code}` : ''}
+                          </p>
+                        </>
+                      )}
                     </div>
                   </div>
-                  {acc.is_default && (
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-bold border border-slate-200">
-                      Default
-                    </span>
+                  {!isEditingThis && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingDaybookId(db.id);
+                        setEditingDaybookName(db.name);
+                      }}
+                      title="Rename Daybook / Bank Name"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer shrink-0"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
                   )}
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-slate-100 flex justify-between items-baseline">
-                  <span className="text-[11px] text-slate-400 font-mono">Available Balance:</span>
-                  <span className="text-lg font-black text-[#06204c] font-mono tabular-nums">
-                    {formatINR(acc.current_balance)}
+                  <span className="text-[11px] text-slate-400 font-mono">
+                    {txCount} Entr{txCount === 1 ? 'y' : 'ies'}
+                  </span>
+                  <span
+                    className={`text-lg font-black font-mono tabular-nums ${
+                      netBal < 0 ? 'text-rose-600' : 'text-[#06204c]'
+                    }`}
+                  >
+                    {formatINR(netBal)}
                   </span>
                 </div>
               </div>
-            ))}
+            );
+          })}
         </div>
       </div>
 

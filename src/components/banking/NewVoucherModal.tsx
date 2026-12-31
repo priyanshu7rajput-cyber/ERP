@@ -9,7 +9,7 @@ interface SelectOption {
   value: string;
   label: string;
   badge?: string;
-  badgeTone?: 'emerald' | 'rose' | 'blue' | 'slate';
+  badgeTone?: 'emerald' | 'rose' | 'blue' | 'slate' | 'amber';
   sublabel?: string;
 }
 
@@ -46,6 +46,8 @@ function CustomSelect({
       return 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/30';
     if (tone === 'blue')
       return 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30';
+    if (tone === 'amber')
+      return 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30';
     return 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 border-slate-200 dark:border-zinc-700';
   };
 
@@ -146,16 +148,12 @@ export default function NewVoucherModal({ isOpen, onClose, defaultType = 'RECEIP
     `${defaultType === 'RECEIPT' ? 'RCP' : defaultType === 'PAYMENT' ? 'PAY' : 'CNT'}-${Date.now().toString().slice(-4)}`
   );
   const [date, setDate] = useState<string>(new Date().toISOString().split('T')[0]);
-  const [accountId, setAccountId] = useState<string>(accounts[0]?.id || '');
-  const [daybookId, setDaybookId] = useState<string>('');
-  const [daybookError, setDaybookError] = useState<string>('');
-
-  const selectedSourceAcc = accounts.find((a) => a.id === accountId);
-  const expectedDaybookType = selectedSourceAcc?.type === 'BANK' ? 'BANK' : 'CASH';
-  const filteredVoucherDaybooks = daybooks.filter(
-    (d) => d.company_id === activeCompany.id && d.type === expectedDaybookType
+  const bankingDaybooks = daybooks.filter(
+    (d) => d.company_id === activeCompany.id && (d.type === 'CASH' || d.type === 'BANK')
   );
-  const [toAccountId, setToAccountId] = useState<string>(accounts[1]?.id || accounts[0]?.id || '');
+  const [daybookId, setDaybookId] = useState<string>('');
+  const [toDaybookId, setToDaybookId] = useState<string>('');
+  const [daybookError, setDaybookError] = useState<string>('');
   const [partyId, setPartyId] = useState<string>(parties[0]?.id || '');
   const [amount, setAmount] = useState<number>(10000);
   const [paymentMode, setPaymentMode] = useState<'CASH' | 'NEFT_RTGS' | 'CHEQUE' | 'UPI'>('UPI');
@@ -169,8 +167,8 @@ export default function NewVoucherModal({ isOpen, onClose, defaultType = 'RECEIP
       ? parties.filter((p) => p.type === 'CUSTOMER' || p.type === 'BOTH')
       : parties.filter((p) => p.type === 'VENDOR' || p.type === 'BOTH');
 
-  const selectedAccount = accounts.find((a) => a.id === accountId);
-  const selectedToAccount = accounts.find((a) => a.id === toAccountId);
+  const selectedDaybook = bankingDaybooks.find((d) => d.id === daybookId);
+  const selectedToDaybook = bankingDaybooks.find((d) => d.id === toDaybookId);
   const selectedParty = parties.find((p) => p.id === partyId);
 
   const handleTypeChange = (type: VoucherType) => {
@@ -181,26 +179,28 @@ export default function NewVoucherModal({ isOpen, onClose, defaultType = 'RECEIP
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!daybookId) {
-      setDaybookError(`Please select a ${expectedDaybookType === 'BANK' ? 'Bank' : 'Cash'} Daybook before saving.`);
+    if (!selectedDaybook) {
+      setDaybookError('Please select a Cash / Bank Daybook before saving.');
+      return;
+    }
+    if (voucherType === 'CONTRA' && !selectedToDaybook) {
+      setDaybookError('Please select a destination Daybook for Contra transfer.');
       return;
     }
     setDaybookError('');
-    const selectedDaybook = filteredVoucherDaybooks.find((d) => d.id === daybookId);
-    if (!selectedAccount) return;
 
     const newVoucher: Omit<Voucher, 'id' | 'created_at'> = {
       voucher_number: voucherNumber,
       company_id: activeCompany.id,
       branch_id: activeBranch.id,
-      daybook_id: selectedDaybook?.id,
-      daybook_name: selectedDaybook?.name,
+      daybook_id: selectedDaybook.id,
+      daybook_name: selectedDaybook.name,
       voucher_type: voucherType,
       date,
-      account_id: selectedAccount.id,
-      account_name: selectedAccount.name,
-      to_account_id: voucherType === 'CONTRA' ? selectedToAccount?.id : undefined,
-      to_account_name: voucherType === 'CONTRA' ? selectedToAccount?.name : undefined,
+      account_id: selectedDaybook.id,
+      account_name: selectedDaybook.name,
+      to_account_id: voucherType === 'CONTRA' ? selectedToDaybook?.id : undefined,
+      to_account_name: voucherType === 'CONTRA' ? selectedToDaybook?.name : undefined,
       party_id: voucherType !== 'CONTRA' ? selectedParty?.id : undefined,
       party_name: voucherType !== 'CONTRA' ? selectedParty?.name : undefined,
       amount,
@@ -246,36 +246,6 @@ export default function NewVoucherModal({ isOpen, onClose, defaultType = 'RECEIP
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {/* Mandatory Cash / Bank Daybook Selector */}
-          <div className="bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl p-3">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-              <label className="text-[11px] font-bold text-[#06204c] dark:text-zinc-200 whitespace-nowrap shrink-0">
-                Daybook <span className="text-rose-500">*</span>
-              </label>
-              <div className="flex-1">
-                <CustomSelect
-                  value={daybookId}
-                  onChange={(val) => {
-                    setDaybookId(val);
-                    setDaybookError('');
-                  }}
-                  placeholder={`Select ${expectedDaybookType === 'BANK' ? 'Bank' : 'Cash'} Daybook...`}
-                  options={filteredVoucherDaybooks.map((d) => ({
-                    value: d.id,
-                    label: d.name,
-                    sublabel: d.code || undefined,
-                    badge: expectedDaybookType,
-                    badgeTone: 'emerald' as const,
-                  }))}
-                />
-              </div>
-            </div>
-            {daybookError && (
-              <p className="mt-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
-                {daybookError}
-              </p>
-            )}
-          </div>
           {/* Segmented Type Toggle */}
           <div className="grid grid-cols-3 gap-1.5 p-1 bg-[#f2f6fc] dark:bg-zinc-900 border border-[#d6e0ed] dark:border-zinc-800 rounded-xl">
             <button
@@ -342,92 +312,86 @@ export default function NewVoucherModal({ isOpen, onClose, defaultType = 'RECEIP
             </div>
           </div>
 
-          {/* Account & Party selection */}
+          {/* Daybook & Party selection (Old Account Selector Removed) */}
           {voucherType === 'CONTRA' ? (
             <div className="space-y-3 bg-[#f8fafc] dark:bg-zinc-900/50 p-4 rounded-xl border border-[#d6e0ed] dark:border-zinc-800/80">
               <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] font-semibold text-slate-700 dark:text-zinc-300">
-                    From Account (Source)
-                  </label>
-                  {(() => {
-                    const acc = accounts.find((a) => a.id === accountId);
-                    return acc ? (
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-[#d6e0ed] dark:border-zinc-700 text-slate-700 dark:text-zinc-200">
-                        Bal: ₹{acc.current_balance.toLocaleString('en-IN')}
-                      </span>
-                    ) : null;
-                  })()}
-                </div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
+                  From Daybook (Source) <span className="text-rose-500">*</span>
+                </label>
                 <CustomSelect
-                  value={accountId}
-                  onChange={setAccountId}
-                  options={accounts.map((a) => ({
-                    value: a.id,
-                    label: a.name,
-                    sublabel: a.type,
-                    badge: `₹${a.current_balance.toLocaleString('en-IN')}`,
-                    badgeTone: 'slate' as const,
+                  value={daybookId}
+                  onChange={(val) => {
+                    setDaybookId(val);
+                    setDaybookError('');
+                  }}
+                  placeholder="Select source Cash / Bank Daybook..."
+                  options={bankingDaybooks.map((d) => ({
+                    value: d.id,
+                    label: d.name,
+                    sublabel: d.code || undefined,
+                    badge: d.type,
+                    badgeTone: d.type === 'CASH' ? ('amber' as const) : ('blue' as const),
                   }))}
                 />
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] font-semibold text-slate-700 dark:text-zinc-300">
-                    To Account (Destination)
-                  </label>
-                  {(() => {
-                    const acc = accounts.find((a) => a.id === toAccountId);
-                    return acc ? (
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 border border-[#d6e0ed] dark:border-zinc-700 text-slate-700 dark:text-zinc-200">
-                        Bal: ₹{acc.current_balance.toLocaleString('en-IN')}
-                      </span>
-                    ) : null;
-                  })()}
-                </div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
+                  To Daybook (Destination) <span className="text-rose-500">*</span>
+                </label>
                 <CustomSelect
-                  value={toAccountId}
-                  onChange={setToAccountId}
-                  options={accounts
-                    .filter((a) => a.id !== accountId)
-                    .map((a) => ({
-                      value: a.id,
-                      label: a.name,
-                      sublabel: a.type,
-                      badge: `₹${a.current_balance.toLocaleString('en-IN')}`,
-                      badgeTone: 'slate' as const,
+                  value={toDaybookId}
+                  onChange={(val) => {
+                    setToDaybookId(val);
+                    setDaybookError('');
+                  }}
+                  placeholder="Select destination Cash / Bank Daybook..."
+                  options={bankingDaybooks
+                    .filter((d) => d.id !== daybookId)
+                    .map((d) => ({
+                      value: d.id,
+                      label: d.name,
+                      sublabel: d.code || undefined,
+                      badge: d.type,
+                      badgeTone: d.type === 'CASH' ? ('amber' as const) : ('blue' as const),
                     }))}
                 />
               </div>
+
+              {daybookError && (
+                <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                  {daybookError}
+                </p>
+              )}
             </div>
           ) : (
             <div className="space-y-3 bg-[#f8fafc] dark:bg-zinc-900/50 p-4 rounded-xl border border-[#d6e0ed] dark:border-zinc-800/80">
               <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] font-semibold text-slate-700 dark:text-zinc-300">
-                    {voucherType === 'RECEIPT' ? 'Deposit To Account' : 'Paid From Account'}
-                  </label>
-                  {(() => {
-                    const acc = accounts.find((a) => a.id === accountId);
-                    return acc ? (
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
-                        Available: ₹{acc.current_balance.toLocaleString('en-IN')}
-                      </span>
-                    ) : null;
-                  })()}
-                </div>
+                <label className="block text-[11px] font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
+                  {voucherType === 'RECEIPT' ? 'Deposit To Daybook (Cash / Bank)' : 'Paid From Daybook (Cash / Bank)'}{' '}
+                  <span className="text-rose-500">*</span>
+                </label>
                 <CustomSelect
-                  value={accountId}
-                  onChange={setAccountId}
-                  options={accounts.map((a) => ({
-                    value: a.id,
-                    label: a.name,
-                    sublabel: a.type,
-                    badge: `₹${a.current_balance.toLocaleString('en-IN')}`,
-                    badgeTone: 'emerald' as const,
+                  value={daybookId}
+                  onChange={(val) => {
+                    setDaybookId(val);
+                    setDaybookError('');
+                  }}
+                  placeholder="Select Cash / Bank Daybook..."
+                  options={bankingDaybooks.map((d) => ({
+                    value: d.id,
+                    label: d.name,
+                    sublabel: d.code || undefined,
+                    badge: d.type,
+                    badgeTone: d.type === 'CASH' ? ('amber' as const) : ('emerald' as const),
                   }))}
                 />
+                {daybookError && (
+                  <p className="mt-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                    {daybookError}
+                  </p>
+                )}
               </div>
 
               <div>

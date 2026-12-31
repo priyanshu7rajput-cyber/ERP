@@ -658,6 +658,7 @@ interface ERPContextType {
   addBranch: (branch: Omit<Branch, 'id'>) => void;
   addAccount: (account: Omit<BankCashAccount, 'id'>) => void;
   addDaybook: (daybook: Omit<Daybook, 'id'>) => void;
+  updateDaybook: (id: string, updates: Partial<Daybook>) => void;
   deleteDaybook: (id: string) => void;
   resetToSampleData: () => void;
 }
@@ -1228,6 +1229,10 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     setDaybooks((prev) => [...prev, newDb]);
   };
 
+  const updateDaybook = (id: string, updates: Partial<Daybook>) => {
+    setDaybooks((prev) => prev.map((d) => (d.id === id ? { ...d, ...updates } : d)));
+  };
+
   const deleteDaybook = (id: string) => {
     setDaybooks((prev) => prev.filter((d) => d.id !== id));
   };
@@ -1290,6 +1295,7 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
         addBranch,
         addAccount,
         addDaybook,
+        updateDaybook,
         deleteDaybook,
         resetToSampleData,
       }}
